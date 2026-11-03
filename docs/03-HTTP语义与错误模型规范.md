@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.31（草案） |
+| 版本 | v0.32（草案） |
 | 状态 | 待评审 |
 | 效力 | HTTP 语义、响应模型、错误码、分页与序列化的唯一详细规范；摘要见 [01 基线](01-技术栈与规范基线.md) §8 |
 | 上游 | [01 技术栈与规范基线](01-技术栈与规范基线.md)、[需求设计总纲](需求设计总纲.md) |
@@ -157,7 +157,7 @@ Content-Language: zh-CN
 | 资源已永久移除 | `410` | 可选，用于已注销/已删除的公开资源 |
 | 状态冲突（重复创建、状态机非法跳转） | `409` | |
 | `If-Match` 版本冲突 | `412` | 配合 `ETag` 做乐观锁 |
-| 要求条件请求但客户端未带 | `428` | 高风险写操作可强制 `If-Match`；服务账号删除需二次确认（§11.4，`REQUEST.CONFIRMATION.REQUIRED`） |
+| 要求条件请求但客户端未带 | `428` | 高风险写操作可强制 `If-Match`；服务账号执行高危写操作需二次确认（§11.4，`REQUEST.CONFIRMATION.REQUIRED`） |
 | 语义校验失败（能读懂但内容不合法） | `422` | 与 `400` 的分工见下 |
 | 请求体过大 | `413` | 上传上限 |
 | 媒体类型不支持 | `415` | |
@@ -284,7 +284,7 @@ Content-Language: zh-CN
 
 - 端点：`GET /api/v1/agent/capabilities`，**需认证**（任何已认证用户可读）。
 - 内容完全由运行时元数据生成，不手工维护：操作与路径来自 Spring 请求映射；权限码来自 `PermissionCatalog` 与方法上的 `@PreAuthorize`；错误码目录来自 `ErrorCodeRegistry`。
-- 每个操作给出：HTTP 方法、路径模板、所需权限码、副作用（`read`/`create`/`update`/`delete`/`action`）、幂等性（`SAFE` 可直接重试；`KEY` 创建类操作需带 `Idempotency-Key` 才可安全重试）、以及指向 OpenAPI 的锚点 `openApiRef`（请求与响应结构在 OpenAPI 中查）。
+- 每个操作给出：HTTP 方法、路径模板、所需权限码、副作用（`read`/`create`/`update`/`delete`/`action`）、幂等性（`SAFE` 可直接重试；`KEY` 创建类操作需带 `Idempotency-Key` 才可安全重试）、是否属于高危写操作（`requiresConfirmation`，为 `true` 时须先按 §11.4 申请 `X-Vane-Confirm`），以及指向 OpenAPI 的锚点 `openApiRef`（请求与响应结构在 OpenAPI 中查）。
 - 错误码目录给出每个码的 HTTP 状态、`type`、恢复指令 `action` 与是否可重试。
 - 仓库快照：`openapi/capabilities.json`，由集成测试 `VaneIntegrationTest.capabilityManifestMatchesRepositorySnapshot` 逐字节比对锁定。
 
@@ -307,13 +307,28 @@ Content-Language: zh-CN
 
 ## 11.4 高危操作二次确认
 
-- 适用范围：**服务账号**（持有服务角色，`iam_role.service = true`）的 `DELETE` 请求。人工账号不受约束，后台界面行为不变。
+- 判定口径：服务端维护**一张规则表**，只认「HTTP 方法 + 路径」；拦截逻辑与能力清单的 `requiresConfirmation`（§11.1）同源，不存在两套口径。当前范围：
+
+| 方法 | 路径 | 为什么算高危 |
+|---|---|---|
+| `DELETE` | `/api/v1/**`（`/api/v1/agent/**` 除外） | 不可逆删除 |
+| `PUT` | `/api/v1/admin/roles/{id}/permissions` | 改写「谁能做什么」 |
+| `PUT` | `/api/v1/admin/roles/{id}/depts` | 改写数据范围，越权后果等同授权变更 |
+| `PUT` | `/api/v1/admin/users/{id}/roles` | 把高危权限挂到具体账号 |
+| `POST` | `/api/v1/admin/users/{id}/reset-password` | 可接管他人账号 |
+| `POST` | `/api/v1/auth/mfa/disable` | 削弱账号的第二因子 |
+
+  普通内容编辑、状态流转、创建类操作不在此列；`/api/v1/agent/**` 除外，避免确认流程本身被加锁。新增一条规则要同时改判定表与本节表格。
+
+- 适用对象：**服务账号**（持有服务角色，`iam_role.service = true`）。人工账号不受约束，后台界面行为不变。
 - 流程：
-  1. `POST /api/v1/agent/confirmations`，体 `{ method: "DELETE", path: "<具体路径>" }`；
+  1. `POST /api/v1/agent/confirmations`，体 `{ method: "<方法>", path: "<具体路径>" }`；
   2. 响应 `{ token, method, path, expiresAt }`，有效期 **5 分钟**；
-  3. 执行删除时把 `token` 放进请求头 `X-Vane-Confirm`。
-- 约束：令牌**一次性**、绑定「操作者 + 方法 + 具体路径」；缺失、过期、已用或不匹配，一律返回 `428` + `code = REQUEST.CONFIRMATION.REQUIRED`（`action = FIX_PARAMS`，按提示重新申请）。
-- 目的：让「删除」这类不可逆操作在自动化流程里显式经过一次人工/编排确认，而不是靠调用方自律。
+  3. 执行该操作时把 `token` 放进请求头 `X-Vane-Confirm`。
+- 约束：令牌**一次性**、绑定「操作者 + 方法 + 具体路径」；缺失、过期、已用或不匹配，一律返回 `428` + `code = REQUEST.CONFIRMATION.REQUIRED`（`action = FIX_PARAMS`，按提示重新申请）。申请令牌时 `path` 不以 `/api/v1/` 开头或该操作不属于高危范围，返回 `400 REQUEST.MALFORMED`。
+- 批量（§11.3）：每个高危项**各自**需要一枚令牌，放进该项的 `headers`；令牌一次性，同一批次内不能复用。
+- 演练（§11.5）：确认闸门在校验与权限之前，演练请求同样需要令牌，不因演练而免确认。
+- 目的：让不可逆或提权类操作在自动化流程里显式经过一次人工/编排确认，而不是靠调用方自律。
 
 ## 11.5 演练模式
 

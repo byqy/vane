@@ -11,7 +11,10 @@
       5. manifest-contract —— 能力清单与 openapi/capabilities.json 一致
       6. semantics —— 错误响应带恢复指令 action 与 retryable
       7. permission—— 服务账号的权限边界符合预期（可读不可写越权项）
-      8. idempotency —— 幂等键协议生效（非法键被拒且无副作用）
+      8. events    —— 审计事件投影可读
+      9. confirmation —— 高危写操作可申请确认令牌
+     10. confirmation-scope —— 授权类写被闸门拦住、非高危写不可申请令牌
+     11. idempotency —— 幂等键协议生效（非法键被拒且无副作用）
 
     输出 JSON 到标准输出；全部通过退出码 0，否则 1。
 
@@ -194,7 +197,7 @@ try {
     Add-Check -Name 'events' -Ok $false -Detail $_.Exception.Message
 }
 
-# 9. 二次确认协议：能为删除申请令牌（不产生业务数据）
+# 9. 二次确认协议：能为高危写操作申请令牌（不产生业务数据）
 try {
     $confirmation = Invoke-Json -Method 'POST' -Uri "$($BaseUrl.TrimEnd('/'))/api/v1/agent/confirmations" -Headers $auth `
         -Body @{ method = 'DELETE'; path = '/api/v1/admin/notices/00000000-0000-0000-0000-000000000000' }
@@ -204,7 +207,22 @@ try {
     Add-Check -Name 'confirmation' -Ok $false -Detail $_.Exception.Message
 }
 
-# 10. 幂等协议：非法键被拒且不产生副作用
+# 10. 确认范围：授权类高危写同样被闸门拦住；非高危写不可申请令牌
+try {
+    $grantPath = '/api/v1/admin/roles/00000000-0000-0000-0000-000000000000/permissions'
+    $gated = Invoke-Json -Method 'PUT' -Uri "$($BaseUrl.TrimEnd('/'))$grantPath" -Headers $auth -Body @{ permissionCodes = @() }
+    $issued = Invoke-Json -Method 'POST' -Uri "$($BaseUrl.TrimEnd('/'))/api/v1/agent/confirmations" -Headers $auth `
+        -Body @{ method = 'PUT'; path = $grantPath }
+    $rejected = Invoke-Json -Method 'POST' -Uri "$($BaseUrl.TrimEnd('/'))/api/v1/agent/confirmations" -Headers $auth `
+        -Body @{ method = 'PUT'; path = '/api/v1/admin/notices/00000000-0000-0000-0000-000000000000' }
+    $ok = $gated.Status -eq 428 -and $issued.Status -eq 200 -and $rejected.Status -eq 400
+    Add-Check -Name 'confirmation-scope' -Ok $ok `
+        -Detail "授权 PUT 无令牌 HTTP $($gated.Status)；签发 HTTP $($issued.Status)；普通 PUT 签发 HTTP $($rejected.Status)"
+} catch {
+    Add-Check -Name 'confirmation-scope' -Ok $false -Detail $_.Exception.Message
+}
+
+# 11. 幂等协议：非法键被拒且不产生副作用
 try {
     $rejected = Invoke-Json -Method 'POST' -Uri "$($BaseUrl.TrimEnd('/'))/api/v1/admin/notices" -Headers ($auth + @{ 'Idempotency-Key' = 'x' }) `
         -Body @{ level = 'INFO'; pinned = $false; translations = @() }

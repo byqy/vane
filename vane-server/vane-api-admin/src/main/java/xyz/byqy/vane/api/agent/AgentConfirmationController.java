@@ -16,11 +16,13 @@ import xyz.byqy.vane.common.error.CommonErrors;
 import xyz.byqy.vane.iam.api.security.AuthenticatedUser;
 import xyz.byqy.vane.system.application.ConfirmationStore;
 import xyz.byqy.vane.system.application.ConfirmationToken;
+import xyz.byqy.vane.system.application.HighRiskOperations;
 
 /**
  * 高危操作二次确认（ADR-030 P2）。
  *
- * <p>服务账号执行删除类操作前，必须先申请确认令牌，再在请求头 {@code X-Vane-Confirm} 回传。
+ * <p>服务账号执行高危写操作（删除、授权变更、角色分配、凭据重置、关闭 MFA，判定见
+ * {@link HighRiskOperations}）前，必须先申请确认令牌，再在请求头 {@code X-Vane-Confirm} 回传。
  * 人工账号不受此约束，避免影响后台界面。</p>
  */
 @RestController
@@ -43,11 +45,11 @@ public class AgentConfirmationController {
             throw new ApiException(CommonErrors.REQUEST_MALFORMED, "需要 method 与 path");
         }
         String method = request.method().toUpperCase(java.util.Locale.ROOT);
-        if (!"DELETE".equals(method)) {
-            throw new ApiException(CommonErrors.REQUEST_MALFORMED, "当前只为 DELETE 签发确认令牌");
-        }
         if (!request.path().startsWith("/api/v1/")) {
             throw new ApiException(CommonErrors.REQUEST_MALFORMED, "path 必须以 /api/v1/ 开头");
+        }
+        if (!HighRiskOperations.covers(method, request.path())) {
+            throw new ApiException(CommonErrors.REQUEST_MALFORMED, "该操作不属于高危写操作，无需确认令牌");
         }
         ConfirmationToken token = new ConfirmationToken(UUID.randomUUID().toString(),
                 user == null ? "anonymous" : user.username(), method, request.path());
@@ -58,7 +60,7 @@ public class AgentConfirmationController {
     /**
      * 确认申请。
      *
-     * @param method 待执行的 HTTP 方法（当前仅 DELETE）
+     * @param method 待执行的 HTTP 方法（须属于高危写操作，否则返回 400）
      * @param path   待执行的具体路径，需与实际请求一致
      */
     public record ConfirmationRequest(String method, String path) {

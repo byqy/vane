@@ -201,7 +201,7 @@ function buildTools() {
     const permission = op.permissionCode ? `权限 ${op.permissionCode}` : '无需权限码（需登录）'
     tools.push({
       name: toolName(op),
-      description: `${op.method} ${op.path} · ${permission} · 副作��� ${op.sideEffect} · 幂等 ${op.idempotency}`,
+      description: `${op.method} ${op.path} · ${permission} · 副作用 ${op.sideEffect} · 幂等 ${op.idempotency}${op.requiresConfirmation ? ' · 需二次确认（先申请 X-Vane-Confirm）' : ''}`,
       inputSchema: schema,
     })
   }

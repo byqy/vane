@@ -25,6 +25,7 @@
 - **CLI 与 MCP server**（ADR-030，P2）：新增 `tools/vane-cli`（命令行：能力清单、审计事件、任意请求、批量、自检）与 `tools/vane-mcp`（stdio MCP server，工具由能力清单动态生成、按账号权限过滤），均零依赖；`tools/README.md` 为使用说明。
 - **高危操作二次确认**（ADR-030，P2）：服务账号执行 `DELETE` 前须先 `POST /api/v1/agent/confirmations` 取令牌（5 分钟、一次性、绑定操作者/方法/路径），再以 `X-Vane-Confirm` 回传，缺失返回 `428 REQUEST.CONFIRMATION.REQUIRED`；人工账号与后台界面不受影响。
 - **演练模式**（ADR-030，P2）：请求头 `X-Vane-Dry-Run: true` 时整请求在恒回滚事务中执行，校验/权限/审计照跑、响应照回但数据库不落库；外部副作用（短信/邮件/文件）不回滚，已在文档中标注。
+- **二次确认范围扩展**（ADR-030，P2）：判定收敛为一张「方法 + 路径」规则表（`HighRiskOperations`），拦截器与能力清单同源；除 `DELETE` 外新增角色授权、角色数据范围变更、账号角色分配、密码重置、关闭 MFA 五类高危写操作。能力清单每个操作新增 `requiresConfirmation` 字段（170 个操作中 22 个需确认），非高危写操作申请令牌返回 `400`。
 
 ## [0.1.0] - 2026-10-27
 

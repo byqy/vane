@@ -20,10 +20,12 @@ public record CapabilityManifest(String api, List<Operation> operations, List<Er
      * @param permissions    全部所需权限码（任一满足即可时多于一个）
      * @param sideEffect     副作用：read / create / update / delete / action
      * @param idempotency    幂等性：SAFE 可直接重试、KEY 需带 Idempotency-Key
+     * @param requiresConfirmation 是否属于高危写操作：服务账号调用前须先申请 X-Vane-Confirm 令牌
      * @param openApiRef     对应 OpenAPI 文档中的锚点，用于查请求与响应结构
      */
     public record Operation(String method, String path, String permissionCode, List<String> permissions,
-                            String sideEffect, String idempotency, String openApiRef) {
+                            String sideEffect, String idempotency, boolean requiresConfirmation,
+                            String openApiRef) {
     }
 
     /**

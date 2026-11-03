@@ -1931,7 +1931,7 @@ class VaneIntegrationTest {
     }
 
     @Test
-    void confirmationTokensAreIssuedForDeletesOnly() throws Exception {
+    void confirmationTokensAreIssuedForHighRiskWrites() throws Exception {
         String token = accessToken();
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         String tagCode = "conf-" + suffix;
@@ -1959,11 +1959,37 @@ class VaneIntegrationTest {
         assertThat(confirmation.path("path").asString()).isEqualTo(path);
         assertThat(confirmation.path("expiresAt").asString()).isNotBlank();
 
-        // 只给 DELETE 签发；非删除请求被拒
+        // 只给高危写操作签发；非高危请求被拒
         assertThat(post("/api/v1/agent/confirmations",
                 Map.of("method", "POST", "path", "/api/v1/admin/tags"), token).statusCode()).isEqualTo(400);
         assertThat(post("/api/v1/agent/confirmations",
+                Map.of("method", "PUT", "path", "/api/v1/admin/roles/" + UUID.randomUUID()), token).statusCode())
+                .isEqualTo(400);
+        assertThat(post("/api/v1/agent/confirmations",
                 Map.of("method", "DELETE", "path", "/etc/passwd"), token).statusCode()).isEqualTo(400);
+
+        // 授权类高危写操作同样需要确认
+        String grantPath = "/api/v1/admin/roles/" + UUID.randomUUID() + "/permissions";
+        HttpResponse<String> grant = post("/api/v1/agent/confirmations",
+                Map.of("method", "PUT", "path", grantPath), token);
+        assertThat(grant.statusCode()).withFailMessage("body: %s", grant.body()).isEqualTo(200);
+        assertThat(JSON.readTree(grant.body()).path("method").asString()).isEqualTo("PUT");
+        assertThat(JSON.readTree(grant.body()).path("path").asString()).isEqualTo(grantPath);
+
+        // 能力清单暴露确认要求，Agent 调用前即可判断
+        JsonNode manifest = JSON.readTree(get("/api/v1/agent/capabilities", token).body());
+        boolean gated = false;
+        for (JsonNode op : manifest.path("operations")) {
+            if ("DELETE".equals(op.path("method").asString())
+                    && "/api/v1/admin/tags/{id}".equals(op.path("path").asString())) {
+                gated = op.path("requiresConfirmation").asBoolean();
+            }
+            if ("POST".equals(op.path("method").asString())
+                    && "/api/v1/admin/tags".equals(op.path("path").asString())) {
+                assertThat(op.path("requiresConfirmation").asBoolean()).isFalse();
+            }
+        }
+        assertThat(gated).withFailMessage("能力清单应标注删除类操作需要二次确认").isTrue();
     }
 
     @Test

@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.1（草案） |
+| 版本 | v0.3（草案） |
 | 状态 | 待评审 |
 | 效力 | 在本仓库动手时的操作约定：构建、验证、契约快照、自检与常见坑；与 [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md) 冲突时以那两册为准 |
 | 上游 | [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md)、[需求设计总纲](需求设计总纲.md) |
@@ -24,12 +24,17 @@ cd D:\ProgramData\Code\byqy\tby
 
 本地依赖：PostgreSQL 18（`vane-pg`）、Valkey（`vane-valkey`），均为容器；`DB_URL` / `DB_USERNAME` / `DB_PASSWORD` 默认 `jdbc:postgresql://localhost:5432/vane`、`postgres`。
 
+服务账号与凭据：
+
+- 服务账号 `agent-ops`：服务角色、23 个权限、**无删除权限**；凭据在 `C:\Users\byqy\.dsh\vane-agent-credentials.json`，也是 `scripts\agent-check.ps1` 的 `-CredentialsFile` 默认值。
+- 代理 Skill 在 OpenViking：`viking://user/default/skills/vane-operator`。
+
 ## 3. 常用命令
 
 | 目的 | 命令 |
 |---|---|
 | 后端测试 | `cd vane-server; .\mvnw.cmd -B test` |
-| 覆盖率门禁（行 ≥ 70%） | `powershell -File .\scripts\verify-coverage.ps1` |
+| 覆盖率门禁（行 ≥ 70%） | `cd vane-server; powershell -File .\scripts\verify-coverage.ps1`（脚本在 `vane-server/scripts`，读 `vane-bootstrap\target\site\jacoco-aggregate`） |
 | 前端三门禁 | `cd vane-web; pnpm -r typecheck; pnpm -r test; pnpm -r build` |
 | 契约一致性 | `powershell -File .\scripts\verify-contracts.ps1 -BaseUrl http://127.0.0.1:8080 -Token <token>` |
 | 重新生成契约快照 | `powershell -File .\scripts\update-contracts.ps1 -BaseUrl ... -Token ...` |
@@ -57,7 +62,7 @@ cd D:\ProgramData\Code\byqy\tby
 
 - 新增错误码：`CommonErrors` 加枚举 → 21 个 `i18n/messages*.properties` 补文案 → 声明 `ErrorAction`。`ErrorActionContractTest` 会拦截漏填。
 - 幂等键由 `IdempotencyFilter` + `IdempotencyInterceptor` 统一处理，**新增创建类接口不用改幂等代码**；要调整适用范围就改 `IdempotencySupport.isEligible` 并同步 `docs/03` §8。
-- 服务账号删除需二次确认（`POST /api/v1/agent/confirmations` → `X-Vane-Confirm`）；演练用 `X-Vane-Dry-Run: true`（数据库回滚，外部副作用不回滚）。
+- 服务账号执行高危写操作需二次确认（`POST /api/v1/agent/confirmations` → `X-Vane-Confirm`）。判定表在 `HighRiskOperations`，拦截器与能力清单的 `requiresConfirmation` 同源：新增一条规则要同时改该类、`docs/03` §11.4 表格与 `HighRiskOperationsTest`，否则口径会漂。演练用 `X-Vane-Dry-Run: true`（数据库回滚，外部副作用不回滚）。
 
 ## 6. 常见坑
 

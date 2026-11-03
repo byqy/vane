@@ -19,6 +19,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import xyz.byqy.vane.common.error.ErrorCode;
 import xyz.byqy.vane.common.error.ErrorCodeRegistry;
 import xyz.byqy.vane.iam.domain.PermissionCatalog;
+import xyz.byqy.vane.system.application.HighRiskOperations;
 
 /**
  * 能力清单构建器（ADR-030 能力层）。
@@ -68,6 +69,7 @@ public class CapabilityManifestBuilder {
                             List.copyOf(permissions),
                             sideEffect(httpMethod, path),
                             idempotency(httpMethod),
+                            HighRiskOperations.covers(httpMethod, path),
                             openApiRef(path, httpMethod)));
                 });
             });

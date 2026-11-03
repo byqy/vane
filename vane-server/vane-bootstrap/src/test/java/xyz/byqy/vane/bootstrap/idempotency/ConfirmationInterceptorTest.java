@@ -122,4 +122,26 @@ class ConfirmationInterceptorTest {
         assertThat(interceptor.preHandle(request("POST", PATH, null),
                 new MockHttpServletResponse(), new Object())).isTrue();
     }
+
+    @Test
+    void highRiskPutIsGatedForServiceAccount() {
+        String grantPath = "/api/v1/admin/roles/6f1f0f4c-0000-0000-0000-000000000000/permissions";
+        assertThatThrownBy(() -> interceptor.preHandle(request("PUT", grantPath, null),
+                new MockHttpServletResponse(), new Object()))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("二次确认");
+
+        store.save(new ConfirmationToken("tok-put", "agent-ops", "PUT", grantPath), Duration.ofMinutes(5));
+        assertThat(interceptor.preHandle(request("PUT", grantPath, "tok-put"),
+                new MockHttpServletResponse(), new Object())).isTrue();
+    }
+
+    @Test
+    void ordinaryWriteIsNotGated() {
+        // 普通角色编辑不属于高危写操作
+        assertThat(interceptor.preHandle(request("PUT", "/api/v1/admin/roles/6f1f0f4c-0000-0000-0000-000000000000", null),
+                new MockHttpServletResponse(), new Object())).isTrue();
+        assertThat(interceptor.preHandle(request("POST", "/api/v1/admin/tags", null),
+                new MockHttpServletResponse(), new Object())).isTrue();
+    }
 }
