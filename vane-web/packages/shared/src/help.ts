@@ -57,6 +57,10 @@ export function helpGuideKey(page: HelpPage): string {
  */
 export const guideExamples: Partial<Record<HelpPage, string>> = {
   roles: [
+    '# 方式〇：登录后从部署的后端直接下载工具脚本（零依赖单文件，Node 直接跑）',
+    'GET /api/v1/agent/tools/mcp-server  → server.mjs   # MCP server',
+    'GET /api/v1/agent/tools/cli         → vane.mjs     # CLI',
+    '',
     '# 方式一：MCP 客户端配置（推荐，Agent 自动获得工具）',
     '# VANE_BASE_URL 按实际部署地址修改（本地开发默认 http://127.0.0.1:8080）',
     '{',

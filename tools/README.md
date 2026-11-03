@@ -2,6 +2,10 @@
 
 两个零依赖的 Node 脚本，直接调用 vane 的 HTTP API（ADR-030 P1/P2 交付物）：
 
+> **获取方式**：脚本同时打包在后端 jar 内（`resources/agent/`），登录后可直接下载：
+> `GET /api/v1/agent/tools/mcp-server`（server.mjs）、`GET /api/v1/agent/tools/cli`（vane.mjs）。
+> `vane-server/vane-bootstrap/src/main/resources/agent/` 与本目录由同步测试（`AgentToolsSyncTest`）保证一致，改这里之后要重新拷贝。
+
 | 工具 | 用途 |
 |---|---|
 | `vane-cli/` | 命令行：查能力清单、读审计事件、发任意请求、批量提交、自检 |

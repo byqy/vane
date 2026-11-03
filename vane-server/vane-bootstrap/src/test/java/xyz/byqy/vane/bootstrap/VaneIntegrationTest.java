@@ -2095,6 +2095,23 @@ class VaneIntegrationTest {
     }
 
     @Test
+    void agentToolsAreDownloadableFromTheJar() throws Exception {
+        String token = accessToken();
+        HttpResponse<String> mcp = get("/api/v1/agent/tools/mcp-server", token);
+        assertThat(mcp.statusCode()).isEqualTo(200);
+        assertThat(mcp.body()).contains("vane-mcp").contains("capabilities");
+        assertThat(mcp.headers().firstValue("content-disposition").orElse("")).contains("server.mjs");
+
+        HttpResponse<String> cli = get("/api/v1/agent/tools/cli", token);
+        assertThat(cli.statusCode()).isEqualTo(200);
+        assertThat(cli.body()).contains("capabilities");
+
+        // 未登录 → 401；未知工具 → 404
+        assertThat(get("/api/v1/agent/tools/mcp-server", null).statusCode()).isEqualTo(401);
+        assertThat(get("/api/v1/agent/tools/nope", token).statusCode()).isEqualTo(404);
+    }
+
+    @Test
     void agentEventsExposeAuditTrailWithCursorPagination() throws Exception {
         String token = accessToken();
         // 制造几条审计事件
