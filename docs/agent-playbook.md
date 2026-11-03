@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.3（草案） |
+| 版本 | v0.4（草案） |
 | 状态 | 待评审 |
 | 效力 | 在本仓库动手时的操作约定：构建、验证、契约快照、自检与常见坑；与 [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md) 冲突时以那两册为准 |
 | 上游 | [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md)、[需求设计总纲](需求设计总纲.md) |
@@ -77,6 +77,10 @@ cd D:\ProgramData\Code\byqy\tby
 | 列表测试「通过」但没校验到东西 | 断言要同时确认状态码 200，否则 400 的 HTML 体也会满足 `doesNotContain` |
 | `git push` 报 22 端口超时 | `~/.ssh/config` 已配 `github.com → ssh.github.com:443`；若恢复原通道删掉该段 |
 | 前端改了 `packages/shared` 后页面显示原始 key | workspace 包在应用 root 之外，重启对应 dev server |
+| 本机请求 `127.0.0.1:8080` 返回 `502 upstream connect failed` | 会话里带着 `HTTP_PROXY`/`HTTPS_PROXY`（`WORKBUDDY_PROXY_SOURCE=system`），本机流量也被代理。清空 `HTTP_PROXY`/`HTTPS_PROXY`、设 `NO_PROXY=127.0.0.1,localhost`，或 `Invoke-RestMethod -Proxy $null` / `curl --noproxy '*'` |
+| 命令行起 jar 后监听随机端口 | 环境里已有 `SERVER__PORT`（Spring 宽松绑定到 `server.port`）。显式追加 `--server.port=8080`（命令行参数优先级最高） |
+| 命令行起 jar 报 `password authentication failed for user "vane"` | `application.yaml` 默认 `vane/vane`，本地容器是 `postgres/postgres`。起进程时传 `DB_USERNAME=postgres DB_PASSWORD=postgres` |
+| HTML 里读到的中文变成 `副作���` 这类替换符 | 该文件曾被以非 UTF-8 写回。改动这类文件时顺带修掉，并确认写盘为 UTF-8 |
 
 ## 7. 角色与分派
 
