@@ -43,7 +43,9 @@ const message = {
   "help.operLogs.what": "Audit trail of every write operation in admin: who changed what, and when.",
   "help.operLogs.steps": "· Filter by operator, module, method and result.\n· Expand the params row to see what was submitted.\n· Export CSV for audit archives; log entries themselves cannot be edited.",
   "help.loginLogs.what": "Sign-in success and failure history for spotting abnormal logins and account issues.",
-  "help.loginLogs.steps": "· Failure reasons are recorded, for example wrong password or disabled account.\n· Filter by username, IP address and time range.\n· Export CSV for further analysis."
+  "help.loginLogs.steps": "· Failure reasons are recorded, for example wrong password or disabled account.\n· Filter by username, IP address and time range.\n· Export CSV for further analysis.",
+  "help.guide": "Agent onboarding",
+  "help.roles.guide": "· Give the Agent three things: the backend URL (local: http://127.0.0.1:8080), the service account username and password, and one sentence on its scope (which modules it may operate and what is forbidden).\\n· Keep credentials in a secure local file (e.g. a JSON credentials file in the user directory), never in repositories, chats or tickets; grant only business-necessary permissions, never delete.\\n· Option 1 (recommended, MCP client): add the vane-mcp configuration from the example below to your MCP client; the Agent then gets tools for the capability list, audit events, read and write — no manual API explanation needed.\\n· Option 2 (scripted Agent): hand it the CLI commands below; run check first, then work from the operations listed by capabilities.\\n· Option 3 (plain HTTP): after login, read the capability list before calling; error responses carry action and hint so the Agent can correct itself.\\n· Verify after onboarding: run the check command below or the agent-check script in the repository; all green means authorization and guardrails are active. You can also copy this drawer content to the Agent as the handover note."
 }
 
 export default message

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { messages, locales } from './i18n'
-import { helpCommonKeys, helpKeys, helpLines, helpPages } from './help'
+import { guideExamples, helpCommonKeys, helpGuideKey, helpKeys, helpLines, helpPages } from './help'
 
 const zh = messages['zh-CN']
 
@@ -48,8 +48,24 @@ describe('页面内帮助文案', () => {
       const dict = messages[locale]
       expect(dict[helpCommonKeys.what], locale).toBeTruthy()
       expect(dict[helpCommonKeys.steps], locale).toBeTruthy()
+      expect(dict[helpCommonKeys.guide], locale).toBeTruthy()
       expect(dict[helpCommonKeys.open], locale).toBeTruthy()
       expect(dict[helpCommonKeys.title], locale).toContain('{name}')
+    }
+  })
+
+  it('接入指南：提供指南的页面在 20 种语言都有文案与示例', () => {
+    const guidedPages = helpPages.filter((page) => helpGuideKey(page) in zh)
+    expect(guidedPages, '至少覆盖角色页').toContain('roles')
+    for (const page of guidedPages) {
+      const key = helpGuideKey(page)
+      expect(guideExamples[page], `${page} 需要示例代码块`).toBeTruthy()
+      for (const locale of locales) {
+        const text = messages[locale][key]
+        expect(typeof text, `${locale}/${key}`).toBe('string')
+        expect(helpLines(text).length, `${locale}/${key}`).toBe(helpLines(zh[key]).length)
+        expect(text, `${locale}/${key} 不应含 vue-i18n 特殊字符`).not.toMatch(/[@{}|]/)
+      }
     }
   })
 

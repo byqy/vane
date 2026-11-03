@@ -1,20 +1,27 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { helpCommonKeys, helpKeys, helpLines, type HelpPage } from '@vane/shared'
+import { guideExamples, helpCommonKeys, helpGuideKey, helpKeys, helpLines, type HelpPage } from '@vane/shared'
 
 /**
  * 页面标题旁的「?」入口：点击打开抽屉，说明这个页面是干什么的、怎么用。
  * 文案来自 @vane/shared 的 help.<page>.what / help.<page>.steps（20 种语言）。
+ * 部分页面还有第三板块 help.<page>.guide（接入指南，附语言无关的示例代码块）。
  */
 const props = defineProps<{ page: HelpPage; title: string }>()
 
-const { t } = useI18n()
+const { t, te, locale } = useI18n()
 const visible = ref(false)
 const keys = computed(() => helpKeys(props.page))
 const what = computed(() => t(keys.value.what))
 const steps = computed(() => helpLines(t(keys.value.steps)))
 const openLabel = computed(() => t(helpCommonKeys.open))
+
+const guideKey = computed(() => helpGuideKey(props.page))
+// 按当前语言判断存在性（不用全局回退），避免没有指南的页面也渲染板块
+const hasGuide = computed(() => te(guideKey.value, locale.value))
+const guideLines = computed(() => (hasGuide.value ? helpLines(t(guideKey.value)) : []))
+const guideExample = computed(() => (hasGuide.value ? (guideExamples[props.page] ?? '') : ''))
 </script>
 
 <template>
@@ -29,6 +36,13 @@ const openLabel = computed(() => t(helpCommonKeys.open))
       <ul>
         <li v-for="(line, index) in steps" :key="index">{{ line }}</li>
       </ul>
+    </section>
+    <section v-if="hasGuide" class="help-section">
+      <h4>{{ t(helpCommonKeys.guide) }}</h4>
+      <ul>
+        <li v-for="(line, index) in guideLines" :key="index">{{ line }}</li>
+      </ul>
+      <pre v-if="guideExample" class="help-example">{{ guideExample }}</pre>
     </section>
   </el-drawer>
 </template>
@@ -84,5 +98,17 @@ const openLabel = computed(() => t(helpCommonKeys.open))
 
 .help-section li + li {
   margin-block-start: 6px;
+}
+
+.help-example {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--el-fill-color-light, #f5f7fa);
+  color: #1f2937;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-x: auto;
+  white-space: pre;
 }
 </style>
