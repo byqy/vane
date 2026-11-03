@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "指定時刻になると自動的に非表示になります。空欄の場合は無期限で有効です。",
   "field.mail.variables.help": "テンプレート変数を JSON オブジェクトで入力します。キーは本文の {name} プレースホルダーと対応させてください。テスト送信でのみ使用します。",
   "field.notices.publishAt.help": "指定時刻になるとポータルに自動表示されます。空欄の場合はすぐに反映されます。",
-  "field.notices.expireAt.help": "指定時刻になると自動的に非表示になります。空欄の場合は無期限で有効です。"
+  "field.notices.expireAt.help": "指定時刻になると自動的に非表示になります。空欄の場合は無期限で有効です。",
+  "field.roles.service.help": "サービスロールは自動化プログラム（Agent）専用のアカウント用です。このロールを持つアカウントはサービスアカウントとして扱われ、削除・権限付与・パスワード再設定などの高危険な書き込みには先に確認トークン（X-Vane-Confirm）が必要で、作成系操作には冪等キーを推奨します。人力の画面操作には影響しません。"
 }
 
 export default message

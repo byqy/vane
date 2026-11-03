@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "已加入退订名单",
   "sms.receiptStatus": "回执状态",
   "sms.noReceipts": "暂无回执",
-  "sms.providerStatus": "厂商状态"
+  "sms.providerStatus": "厂商状态",
+  "roles.service": "服务角色",
+  "roles.serviceHint": "供自动化程序（Agent）的专用账号使用。勾选后该账号受高危操作二次确认等额外约束，请只授予最小权限，且不要授予删除权限。"
 } as Record<string, string>
 
 export default message

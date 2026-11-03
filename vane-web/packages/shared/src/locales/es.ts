@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "Añadido a la lista de bajas",
   "sms.receiptStatus": "Estado del acuse de entrega",
   "sms.noReceipts": "Aún no hay acuses de entrega",
-  "sms.providerStatus": "Estado del proveedor"
+  "sms.providerStatus": "Estado del proveedor",
+  "roles.service": "Rol de servicio",
+  "roles.serviceHint": "Para cuentas de automatización dedicadas (Agent). Al activarlo, la cuenta queda sujeta a salvaguardas adicionales, como la doble confirmación de escrituras de alto riesgo. Conceda solo permisos mínimos, nunca de eliminación."
 } as Record<string, string>
 
 export default message

@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "Added to opt-out list",
   "sms.receiptStatus": "Receipt status",
   "sms.noReceipts": "No receipts yet",
-  "sms.providerStatus": "Provider status"
+  "sms.providerStatus": "Provider status",
+  "roles.service": "Service role",
+  "roles.serviceHint": "For dedicated automation (Agent) accounts. Once enabled, the account is subject to extra guardrails such as double confirmation for high-risk writes. Grant only minimal permissions and never delete."
 } as Record<string, string>
 
 export default message

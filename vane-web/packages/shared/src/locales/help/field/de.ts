@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "Zum Zeitpunkt wird der Banner automatisch offline genommen; leer bedeutet unbegrenzt gültig.",
   "field.mail.variables.help": "Vorlagenvariablen als JSON-Objekt; die Schlüssel müssen den {name}-Platzhaltern im Text entsprechen. Nur für Testversand.",
   "field.notices.publishAt.help": "Zum Zeitpunkt erscheint die Mitteilung automatisch im Portal; leer bedeutet sofort.",
-  "field.notices.expireAt.help": "Zum Zeitpunkt wird die Mitteilung automatisch offline genommen; leer bedeutet unbegrenzt gültig."
+  "field.notices.expireAt.help": "Zum Zeitpunkt wird die Mitteilung automatisch offline genommen; leer bedeutet unbegrenzt gültig.",
+  "field.roles.service.help": "Servicerollen sind für dedizierte Automatisierungs-Konten (Agent) gedacht. Konten mit einer solchen Rolle gelten als Servicekonten: Hochriskante Schreibvorgänge wie Löschen, Rechtevergabe und Passwort-Reset erfordern zuerst ein Bestätigungstoken (X-Vane-Confirm); Erstell-Operationen sollten einen Idempotenzschlüssel tragen. Die manuelle Oberfläche ist nicht betroffen."
 }
 
 export default message

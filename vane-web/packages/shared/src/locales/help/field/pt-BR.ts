@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "O banner sai do ar nesse momento; deixe vazio para mantê-lo por tempo indeterminado.",
   "field.mail.variables.help": "Variáveis de modelo em objeto JSON; as chaves devem corresponder aos marcadores {name} do corpo. Usado apenas em envios de teste.",
   "field.notices.publishAt.help": "O aviso aparece no portal nesse momento; deixe vazio para publicar imediatamente.",
-  "field.notices.expireAt.help": "O aviso sai do ar nesse momento; deixe vazio para mantê-lo por tempo indeterminado."
+  "field.notices.expireAt.help": "O aviso sai do ar nesse momento; deixe vazio para mantê-lo por tempo indeterminado.",
+  "field.roles.service.help": "Papéis de serviço são para contas de automação dedicadas (Agent). Uma conta com esse papel é tratada como conta de serviço: gravações de alto risco (excluir, conceder permissões, redefinir senhas) exigem primeiro um token de confirmação (X-Vane-Confirm) e operações de criação devem ter chave de idempotência. A interface humana não é afetada."
 }
 
 export default message

@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "到点后自动下线，留空表示长期有效。",
   "field.mail.variables.help": "模板变量用 JSON 对象填写，键要与正文里的 {name} 占位符对应，仅用于发送测试。",
   "field.notices.publishAt.help": "到点后自动出现在门户，留空表示立即生效。",
-  "field.notices.expireAt.help": "到点后自动下线，留空表示长期有效。"
+  "field.notices.expireAt.help": "到点后自动下线，留空表示长期有效。",
+  "field.roles.service.help": "服务角色用于自动化程序（Agent）的专用账号。持有该角色的账号会被识别为服务账号：删除、角色授权、重置密码等高危写操作必须先申请确认令牌（X-Vane-Confirm），创建类操作建议带幂等键。人工界面不受影响。"
 }
 
 export default message

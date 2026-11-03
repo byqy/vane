@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "De banner gaat op dit tijdstip offline; leeg laten betekent permanent.",
   "field.mail.variables.help": "Sjabloonvariabelen als JSON-object; de sleutels moeten overeenkomen met de {name}-plaatsaanduidingen in de tekst. Alleen voor testverzendingen.",
   "field.notices.publishAt.help": "De mededeling verschijnt op dit tijdstip in het portaal; leeg laten betekent direct publiceren.",
-  "field.notices.expireAt.help": "De mededeling gaat op dit tijdstip offline; leeg laten betekent permanent."
+  "field.notices.expireAt.help": "De mededeling gaat op dit tijdstip offline; leeg laten betekent permanent.",
+  "field.roles.service.help": "Servicerollen zijn bedoeld voor specifieke automatiseringsaccounts (Agent). Een account met zo'n rol wordt als serviceaccount behandeld: hoogrisico schrijfacties (verwijderen, rechten verlenen, wachtwoord resetten) vereisen eerst een bevestigingstoken (X-Vane-Confirm) en creaties moeten bij voorkeur een idempotentiesleutel meedragen. De handmatige interface is niet getroffen."
 }
 
 export default message

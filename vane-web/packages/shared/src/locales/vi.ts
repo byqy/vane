@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "Đã thêm vào danh sách từ chối",
   "sms.receiptStatus": "Trạng thái biên nhận",
   "sms.noReceipts": "Chưa có biên nhận",
-  "sms.providerStatus": "Trạng thái nhà cung cấp"
+  "sms.providerStatus": "Trạng thái nhà cung cấp",
+  "roles.service": "Vai trò dịch vụ",
+  "roles.serviceHint": "Dành cho tài khoản tự động hóa chuyên dụng (Agent). Khi bật, tài khoản sẽ chịu các ràng buộc bổ sung như xác nhận kép đối với thao tác ghi rủi ro cao. Chỉ cấp quyền tối thiểu, không cấp quyền xóa."
 } as Record<string, string>
 
 export default message

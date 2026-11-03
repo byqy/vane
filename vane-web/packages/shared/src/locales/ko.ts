@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "수신 거부 목록에 추가되었습니다",
   "sms.receiptStatus": "전송 결과 상태",
   "sms.noReceipts": "전송 결과가 없습니다",
-  "sms.providerStatus": "통신사 상태"
+  "sms.providerStatus": "통신사 상태",
+  "roles.service": "서비스 역할",
+  "roles.serviceHint": "자동화 프로그램(Agent) 전용 계정용입니다. 사용 시 고위험 작업 이중 확인 등 추가 제약이 적용되며, 최소 권한만 부여하고 삭제 권한은 부여하지 마십시오."
 } as Record<string, string>
 
 export default message

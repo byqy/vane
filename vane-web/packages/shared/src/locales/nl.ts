@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "Toegevoegd aan afmeldlijst",
   "sms.receiptStatus": "Ontvangststatus",
   "sms.noReceipts": "Nog geen ontvangstbewijzen",
-  "sms.providerStatus": "Status van provider"
+  "sms.providerStatus": "Status van provider",
+  "roles.service": "Servicerol",
+  "roles.serviceHint": "Voor specifieke automatiseringsaccounts (Agent). Na inschakeling gelden extra beveiligingen zoals dubbele bevestiging bij risicovolle schrijfacties. Ken alleen minimale rechten toe, nooit verwijderen."
 } as Record<string, string>
 
 export default message

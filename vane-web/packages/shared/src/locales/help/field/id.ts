@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "Banner otomatis diturunkan pada waktu tersebut; kosongkan agar berlaku selamanya.",
   "field.mail.variables.help": "Variabel templat diisi sebagai objek JSON; kunci harus cocok dengan placeholder {name} di isi. Hanya untuk pengiriman uji.",
   "field.notices.publishAt.help": "Pengumuman otomatis muncul di portal pada waktu tersebut; kosongkan agar berlaku segera.",
-  "field.notices.expireAt.help": "Pengumuman otomatis diturunkan pada waktu tersebut; kosongkan agar berlaku selamanya."
+  "field.notices.expireAt.help": "Pengumuman otomatis diturunkan pada waktu tersebut; kosongkan agar berlaku selamanya.",
+  "field.roles.service.help": "Peran layanan untuk akun otomasi khusus (Agent). Akun dengan peran ini diperlakukan sebagai akun layanan: penulisan berisiko tinggi (hapus, pemberian izin, reset kata sandi) memerlukan token konfirmasi (X-Vane-Confirm) lebih dulu, dan operasi pembuatan sebaiknya membawa kunci idempotensi. Antarmuka manusia tidak terpengaruh."
 }
 
 export default message

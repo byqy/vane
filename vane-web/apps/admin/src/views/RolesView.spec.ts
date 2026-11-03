@@ -26,6 +26,8 @@ const ROLE = {
   code: 'ADMIN',
   name: '管理员',
   dataScope: 'CUSTOM',
+  builtin: false,
+  service: false,
   status: 'ACTIVE',
   sortNo: 10,
   version: 0
@@ -121,13 +123,34 @@ describe('RolesView', () => {
     expect(postMock).toHaveBeenCalledWith('/admin/roles', {
       code: 'DEPT_MGR',
       name: '部门主管',
-      dataScope: 'DEPT'
+      dataScope: 'DEPT',
+      service: false
     })
     wrapper.unmount()
   })
 
-  it('编辑角色走 PATCH', async () => {
+  it('服务角色开关随表单提交', async () => {
     getMock.mockImplementation(routeGet)
+    postMock.mockResolvedValue({ data: {} })
+
+    const wrapper = mountRoles()
+    await flushPromises()
+    await buttonByText(wrapper, '新建角色')!.trigger('click')
+    await flushPromises()
+
+    const switchInput = document.querySelector('.el-dialog .el-switch__input') as HTMLInputElement
+    expect(switchInput).toBeTruthy()
+    switchInput.checked = true
+    switchInput.dispatchEvent(new Event('change'))
+    await flushPromises()
+    footerButtons().at(-1)!.click()
+    await flushPromises()
+
+    expect(postMock).toHaveBeenCalledWith('/admin/roles', expect.objectContaining({ service: true }))
+    wrapper.unmount()
+  })
+
+  it('编辑角色走 PATCH', async () => {    getMock.mockImplementation(routeGet)
     patchMock.mockResolvedValue({ data: {} })
 
     const wrapper = mountRoles()

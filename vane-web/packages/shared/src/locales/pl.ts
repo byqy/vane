@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "Dodano do listy rezygnacji",
   "sms.receiptStatus": "Status potwierdzenia",
   "sms.noReceipts": "Brak potwierdzeń",
-  "sms.providerStatus": "Status dostawcy"
+  "sms.providerStatus": "Status dostawcy",
+  "roles.service": "Rola serwisowa",
+  "roles.serviceHint": "Dla dedykowanych kont automatyzacji (Agent). Po włączeniu konto podlega dodatkowym zabezpieczeniom, np. podwójnemu potwierdzeniu ryzykownych zapisów. Nadawaj tylko minimalne uprawnienia, nigdy uprawnień do usuwania."
 } as Record<string, string>
 
 export default message

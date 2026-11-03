@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "أُضيف إلى قائمة إلغاء الاشتراك",
   "sms.receiptStatus": "حالة الإيصال",
   "sms.noReceipts": "لا توجد إيصالات بعد",
-  "sms.providerStatus": "حالة المزوّد"
+  "sms.providerStatus": "حالة المزوّد",
+  "roles.service": "دور الخدمة",
+  "roles.serviceHint": "لحسابات الأتمتة المخصصة (Agent). عند التفعيل يخضع الحساب لقيود إضافية مثل التأكيد المزدوج للكتابات عالية المخاطر. امنح الحد الأدنى من الأذونات فقط، ولا تمنح إذن الحذف أبدًا."
 } as Record<string, string>
 
 export default message

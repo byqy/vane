@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "지정한 시각이 되면 자동으로 내려갑니다. 비워 두면 계속 유효합니다.",
   "field.mail.variables.help": "템플릿 변수를 JSON 객체로 입력합니다. 키는 본문의 {name} 자리표시자와 대응해야 하며 테스트 발송에만 사용합니다.",
   "field.notices.publishAt.help": "지정한 시각이 되면 포털에 자동으로 표시됩니다. 비워 두면 즉시 적용됩니다.",
-  "field.notices.expireAt.help": "지정한 시각이 되면 자동으로 내려갑니다. 비워 두면 계속 유효합니다."
+  "field.notices.expireAt.help": "지정한 시각이 되면 자동으로 내려갑니다. 비워 두면 계속 유효합니다.",
+  "field.roles.service.help": "서비스 역할은 자동화 프로그램(Agent) 전용 계정을 위한 것입니다. 이 역할을 가진 계정은 서비스 계정으로 식별되어, 삭제·권한 부여·비밀번호 재설정 같은 고위험 쓰기 작업은 먼저 확인 토큰(X-Vane-Confirm)을 받아야 하고 생성 작업에는 멱등 키를 권장합니다. 사람이 하는 화면 조작에는 영향이 없습니다."
 }
 
 export default message

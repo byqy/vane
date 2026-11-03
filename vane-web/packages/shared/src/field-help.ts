@@ -24,6 +24,7 @@ export const fieldHelpKeys = [
   'field.users.status.help',
   'field.roles.code.help',
   'field.roles.dataScope.help',
+  'field.roles.service.help',
   'field.configs.type.help',
   'field.configs.value.help',
   'field.dicts.typeCode.help',

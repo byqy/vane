@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "Vazgeçme listesine eklendi",
   "sms.receiptStatus": "Makbuz durumu",
   "sms.noReceipts": "Henüz makbuz yok",
-  "sms.providerStatus": "Sağlayıcı durumu"
+  "sms.providerStatus": "Sağlayıcı durumu",
+  "roles.service": "Servis rolü",
+  "roles.serviceHint": "Otomasyon programlarının (Agent) özel hesapları içindir. Etkinleştirildiğinde hesap, yüksek riskli yazma işlemleri için ek onay gibi ek kısıtlamalara tabi olur. Yalnızca en az ayrıcalığı verin, asla silme yetkisi vermeyin."
 } as Record<string, string>
 
 export default message

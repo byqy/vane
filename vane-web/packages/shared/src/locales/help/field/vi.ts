@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "Tự động gỡ xuống vào thời điểm đã đặt; để trống nghĩa là có hiệu lực lâu dài.",
   "field.mail.variables.help": "Biến mẫu nhập bằng đối tượng JSON; khóa phải khớp với chỗ giữ chỗ {name} trong nội dung. Chỉ dùng cho gửi thử.",
   "field.notices.publishAt.help": "Tự động xuất hiện trên cổng vào thời điểm đã đặt; để trống nghĩa là có hiệu lực ngay.",
-  "field.notices.expireAt.help": "Tự động gỡ xuống vào thời điểm đã đặt; để trống nghĩa là có hiệu lực lâu dài."
+  "field.notices.expireAt.help": "Tự động gỡ xuống vào thời điểm đã đặt; để trống nghĩa là có hiệu lực lâu dài.",
+  "field.roles.service.help": "Vai trò dịch vụ dành cho tài khoản tự động hóa chuyên dụng (Agent). Tài khoản giữ vai trò này được coi là tài khoản dịch vụ: các thao tác ghi rủi ro cao (xóa, cấp quyền, đặt lại mật khẩu) phải có mã xác nhận (X-Vane-Confirm) trước, và thao tác tạo nên mang khóa idempotency. Giao diện con người không bị ảnh hưởng."
 }
 
 export default message

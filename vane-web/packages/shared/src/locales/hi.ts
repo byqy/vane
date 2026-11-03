@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "ऑप्ट-आउट सूची में जोड़ा गया",
   "sms.receiptStatus": "रसीद स्थिति",
   "sms.noReceipts": "अभी कोई रसीद नहीं",
-  "sms.providerStatus": "प्रदाता स्थिति"
+  "sms.providerStatus": "प्रदाता स्थिति",
+  "roles.service": "सेवा भूमिका",
+  "roles.serviceHint": "स्वचालन कार्यक्रमों (Agent) के समर्पित खातों के लिए। सक्षम करने पर खाते पर उच्च-जोखिम लेखन हेतु दोहरी पुष्टि जैसी अतिरिक्त बाध्यताएँ लागू होती हैं। केवल न्यूनतम अनुमतियाँ दें, हटाने की अनुमति कभी न दें।"
 } as Record<string, string>
 
 export default message

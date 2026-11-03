@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "Adicionado à lista de descadastro",
   "sms.receiptStatus": "Status do comprovante de entrega",
   "sms.noReceipts": "Ainda não há comprovantes de entrega",
-  "sms.providerStatus": "Status da operadora"
+  "sms.providerStatus": "Status da operadora",
+  "roles.service": "Papel de serviço",
+  "roles.serviceHint": "Para contas de automação dedicadas (Agent). Ao ativar, a conta fica sujeita a salvaguardas adicionais, como dupla confirmação para gravações de alto risco. Conceda apenas permissões mínimas, nunca de exclusão."
 } as Record<string, string>
 
 export default message

@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "Baner zostanie zdjęty o tej porze; pozostaw puste, aby działał bezterminowo.",
   "field.mail.variables.help": "Zmienne szablonu jako obiekt JSON; klucze muszą odpowiadać placeholderom {name} w treści. Używane tylko do wysyłek testowych.",
   "field.notices.publishAt.help": "Komunikat pojawi się w portalu o tej porze; pozostaw puste, aby opublikować od razu.",
-  "field.notices.expireAt.help": "Komunikat zostanie zdjęty o tej porze; pozostaw puste, aby działał bezterminowo."
+  "field.notices.expireAt.help": "Komunikat zostanie zdjęty o tej porze; pozostaw puste, aby działał bezterminowo.",
+  "field.roles.service.help": "Role serwisowe przeznaczone są dla dedykowanych kont automatyzacji (Agent). Konto z taką rolą traktowane jest jako konto serwisowe: ryzykowne operacje zapisu (usuwanie, nadawanie uprawnień, resetowanie haseł) wymagają najpierw tokenu potwierdzenia (X-Vane-Confirm), a operacje tworzenia powinny mieć klucz idempotencji. Ręczny interfejs pozostaje bez zmian."
 }
 
 export default message

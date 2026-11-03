@@ -6,6 +6,7 @@
 
 ### 变更
 
+- **后台角色页支持服务角色与 Agent 授权说明**：角色新建/编辑表单新增「服务角色」开关（此前只能靠 API 设置 `service`），列表对服务角色打标；页面帮助与字段帮助（20 种语言）说明如何创建服务角色、授予最小权限并让 Agent 通过 `/api/v1/agent/capabilities` 自发现可用操作。
 - **依赖基线批量升级**（ADR-028）：Spring Boot 4.1.2、JaCoCo 0.8.15、libphonenumber 9.0.42、Vite 8.3.5、vue-i18n 11.4.16、jsdom 30.1.3、unplugin-vue-components 32.1.0、unplugin-auto-import 21.1.0；CI 动作升级至 actions/checkout@v7、actions/setup-java@v6、actions/setup-node@v7、pnpm/action-setup@v6。
 - **任务锁降级**：Valkey 不可用时定时任务跳过本轮并限频告警，不再抛出连接异常堆栈。
 - **CI 修复**：Maven wrapper 的分发地址由 `maven.aliyun.com` 改为中央仓库 `repo.maven.apache.org`，解决 GitHub Actions 后端 job 因镜像在境外不可达而持续失败的问题。

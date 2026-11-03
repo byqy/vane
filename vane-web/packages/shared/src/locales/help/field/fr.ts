@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "La bannière est retirée automatiquement à cette heure ; vide signifie sans limite.",
   "field.mail.variables.help": "Variables du modèle au format objet JSON ; les clés doivent correspondre aux espaces réservés {name} du corps. Utilisé uniquement pour l'envoi de test.",
   "field.notices.publishAt.help": "L'annonce apparaît automatiquement sur le portail à cette heure ; vide signifie immédiatement.",
-  "field.notices.expireAt.help": "L'annonce est retirée automatiquement à cette heure ; vide signifie sans limite."
+  "field.notices.expireAt.help": "L'annonce est retirée automatiquement à cette heure ; vide signifie sans limite.",
+  "field.roles.service.help": "Les rôles de service sont destinés aux comptes d'automatisation dédiés (Agent). Un compte titulaire d'un tel rôle est traité comme un compte de service : les écritures à haut risque (suppression, attribution de permissions, réinitialisation de mot de passe) exigent d'abord un jeton de confirmation (X-Vane-Confirm) et les créations devraient porter une clé d'idempotence. L'interface humaine n'est pas affectée."
 }
 
 export default message

@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "Ajouté à la liste de désinscription",
   "sms.receiptStatus": "Statut de l'accusé de livraison",
   "sms.noReceipts": "Aucun accusé de livraison pour le moment",
-  "sms.providerStatus": "Statut de l'opérateur"
+  "sms.providerStatus": "Statut de l'opérateur",
+  "roles.service": "Rôle de service",
+  "roles.serviceHint": "Pour les comptes d'automatisation dédiés (Agent). Une fois activé, le compte est soumis à des garde-fous supplémentaires, comme la double confirmation des écritures à risque. N'accordez que les permissions minimales, jamais la suppression."
 } as Record<string, string>
 
 export default message

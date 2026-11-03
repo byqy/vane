@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "Belirtilen zamanda otomatik olarak yayından kalkar; boş bırakılırsa süresiz geçerli olur.",
   "field.mail.variables.help": "Şablon değişkenleri JSON nesnesi olarak girilir; anahtarlar gövdedeki {name} yer tutucularıyla eşleşmelidir. Yalnızca test gönderimi içindir.",
   "field.notices.publishAt.help": "Belirtilen zamanda portalda otomatik görünür; boş bırakılırsa hemen yürürlüğe girer.",
-  "field.notices.expireAt.help": "Belirtilen zamanda otomatik olarak yayından kalkar; boş bırakılırsa süresiz geçerli olur."
+  "field.notices.expireAt.help": "Belirtilen zamanda otomatik olarak yayından kalkar; boş bırakılırsa süresiz geçerli olur.",
+  "field.roles.service.help": "Servis rolleri, otomasyon programlarının (Agent) özel hesapları içindir. Bu role sahip hesaplar servis hesabı sayılır: silme, yetki verme, parola sıfırlama gibi yüksek riskli yazma işlemleri önce onay belirteci (X-Vane-Confirm) ister, oluşturma işlemlerine idempotency anahtarı önerilir. İnsan arayüzü etkilenmez."
 }
 
 export default message

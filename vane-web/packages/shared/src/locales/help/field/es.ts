@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "El banner se retira en ese momento; déjelo vacío para que sea permanente.",
   "field.mail.variables.help": "Variables de plantilla como objeto JSON; las claves deben coincidir con los marcadores {name} del cuerpo. Solo se usan en envíos de prueba.",
   "field.notices.publishAt.help": "El aviso aparece en el portal en ese momento; déjelo vacío para publicarlo de inmediato.",
-  "field.notices.expireAt.help": "El aviso se retira en ese momento; déjelo vacío para que sea permanente."
+  "field.notices.expireAt.help": "El aviso se retira en ese momento; déjelo vacío para que sea permanente.",
+  "field.roles.service.help": "Los roles de servicio son para cuentas de automatización dedicadas (Agent). Una cuenta con dicho rol se trata como cuenta de servicio: las escrituras de alto riesgo (eliminar, conceder permisos, restablecer contraseñas) requieren primero un token de confirmación (X-Vane-Confirm) y las operaciones de creación deberían llevar clave de idempotencia. La interfaz humana no se ve afectada."
 }
 
 export default message

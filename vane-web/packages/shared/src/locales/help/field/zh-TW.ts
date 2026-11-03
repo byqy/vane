@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "到點後自動下線，留空表示長期有效。",
   "field.mail.variables.help": "範本變數用 JSON 物件填寫，鍵要與正文裡的 {name} 佔位符對應，僅用於寄送測試。",
   "field.notices.publishAt.help": "到點後自動出現在入口網站，留空表示立即生效。",
-  "field.notices.expireAt.help": "到點後自動下線，留空表示長期有效。"
+  "field.notices.expireAt.help": "到點後自動下線，留空表示長期有效。",
+  "field.roles.service.help": "服務角色用於自動化程式（Agent）的專用帳號。持有該角色的帳號會被識別為服務帳號：刪除、角色授權、重設密碼等高危寫操作必須先申請確認權杖（X-Vane-Confirm），建立類操作建議帶冪等鍵。人工介面不受影響。"
 }
 
 export default message

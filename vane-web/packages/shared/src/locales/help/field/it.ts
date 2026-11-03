@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "Il banner viene tolto dal portale in questo momento; lascia vuoto per mantenerlo a tempo indeterminato.",
   "field.mail.variables.help": "Variabili del modello come oggetto JSON; le chiavi devono corrispondere ai segnaposto {name} nel corpo. Usate solo per invii di prova.",
   "field.notices.publishAt.help": "L'avviso compare nel portale in questo momento; lascia vuoto per pubblicarlo subito.",
-  "field.notices.expireAt.help": "L'avviso viene tolto dal portale in questo momento; lascia vuoto per mantenerlo a tempo indeterminato."
+  "field.notices.expireAt.help": "L'avviso viene tolto dal portale in questo momento; lascia vuoto per mantenerlo a tempo indeterminato.",
+  "field.roles.service.help": "I ruoli di servizio sono per account di automazione dedicati (Agent). Un account con tale ruolo è trattato come account di servizio: le scritture ad alto rischio (eliminazione, concessione permessi, reset password) richiedono prima un token di conferma (X-Vane-Confirm) e le operazioni di creazione dovrebbero portare una chiave di idempotenza. La interfaccia umana non è interessata."
 }
 
 export default message

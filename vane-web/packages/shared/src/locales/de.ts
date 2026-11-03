@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "Zur Abmeldeliste hinzugefügt",
   "sms.receiptStatus": "Status des Zustellberichts",
   "sms.noReceipts": "Noch keine Zustellberichte",
-  "sms.providerStatus": "Anbieterstatus"
+  "sms.providerStatus": "Anbieterstatus",
+  "roles.service": "Servicerolle",
+  "roles.serviceHint": "Für dedizierte Automatisierungs-Konten (Agent). Nach dem Aktivieren gelten zusätzliche Schutzmechanismen wie Doppeltbestätigung bei riskanten Schreibvorgängen. Nur minimale Rechte vergeben, niemals Löschen."
 } as Record<string, string>
 
 export default message

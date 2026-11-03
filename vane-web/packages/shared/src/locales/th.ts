@@ -618,7 +618,9 @@ const message = {
   "sms.optoutCreated": "เพิ่มในรายการยกเลิกรับแล้ว",
   "sms.receiptStatus": "สถานะใบตอบรับ",
   "sms.noReceipts": "ยังไม่มีใบตอบรับ",
-  "sms.providerStatus": "สถานะผู้ให้บริการ"
+  "sms.providerStatus": "สถานะผู้ให้บริการ",
+  "roles.service": "บทบาทบริการ",
+  "roles.serviceHint": "สำหรับบัญชีอัตโนมัติเฉพาะ (Agent) เมื่อเปิดใช้ บัญชีจะอยู่ภายใต้ข้อจำกัดเพิ่มเติม เช่น การยืนยันซ้ำสำหรับการเขียนที่มีความเสี่ยงสูง ให้สิทธิ์ขั้นต่ำเท่านั้นและอย่าให้สิทธิ์ลบ"
 } as Record<string, string>
 
 export default message

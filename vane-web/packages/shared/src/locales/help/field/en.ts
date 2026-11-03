@@ -35,7 +35,8 @@ const message = {
   "field.banners.endAt.help": "The banner is taken offline at this time; leave empty to keep it forever.",
   "field.mail.variables.help": "Template variables as a JSON object; keys must match the {name} placeholders in the body. Used for test sends only.",
   "field.notices.publishAt.help": "The notice appears on the portal at this time; leave empty to publish immediately.",
-  "field.notices.expireAt.help": "The notice is taken offline at this time; leave empty to keep it forever."
+  "field.notices.expireAt.help": "The notice is taken offline at this time; leave empty to keep it forever.",
+  "field.roles.service.help": "Service roles are for dedicated automation (Agent) accounts. Accounts holding such a role are treated as service accounts: high-risk writes such as delete, permission grants and password resets require a confirmation token (X-Vane-Confirm) first, and create operations should carry an idempotency key. Human UI is unaffected."
 }
 
 export default message

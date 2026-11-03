@@ -12,6 +12,7 @@ interface Role {
   name: string
   dataScope: string
   builtin: boolean
+  service: boolean
   status: string
   sortNo: number
 }
@@ -32,7 +33,7 @@ const loading = ref(false)
 
 const dialogVisible = ref(false)
 const editing = ref<Role | null>(null)
-const form = reactive({ code: '', name: '', dataScope: 'DEPT' })
+const form = reactive({ code: '', name: '', dataScope: 'DEPT', service: false })
 const dataScopes = ['ALL', 'DEPT_AND_CHILD', 'DEPT', 'SELF', 'CUSTOM']
 
 const assignVisible = ref(false)
@@ -108,6 +109,7 @@ function openCreate(): void {
   form.code = ''
   form.name = ''
   form.dataScope = 'DEPT'
+  form.service = false
   dialogVisible.value = true
 }
 
@@ -116,6 +118,7 @@ function openEdit(role: Role): void {
   form.code = role.code
   form.name = role.name
   form.dataScope = role.dataScope
+  form.service = !!role.service
   dialogVisible.value = true
 }
 
@@ -124,11 +127,17 @@ async function submit(): Promise<void> {
     if (editing.value) {
       await http.patch(`/admin/roles/${editing.value.id}`, {
         name: form.name,
-        dataScope: form.dataScope
+        dataScope: form.dataScope,
+        service: form.service
       })
       ElMessage.success(t('common.saveSuccess'))
     } else {
-      await http.post('/admin/roles', { code: form.code, name: form.name, dataScope: form.dataScope })
+      await http.post('/admin/roles', {
+        code: form.code,
+        name: form.name,
+        dataScope: form.dataScope,
+        service: form.service
+      })
       ElMessage.success(t('common.createSuccess'))
     }
     dialogVisible.value = false
@@ -206,7 +215,14 @@ onMounted(load)
     <div class="card">
       <el-table v-loading="loading" :data="roles" stripe>
         <el-table-column prop="code" :label="t('roles.code')" width="160" />
-        <el-table-column prop="name" :label="t('roles.name')" />
+        <el-table-column :label="t('roles.name')">
+          <template #default="{ row }">
+            {{ row.name }}
+            <el-tag v-if="row.service" size="small" type="warning" style="margin-inline-start: 6px">
+              {{ t('roles.service') }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column :label="t('roles.dataScope')" width="160">
           <template #default="{ row }">{{ scopeLabel(row.dataScope) }}</template>
         </el-table-column>
@@ -239,6 +255,13 @@ onMounted(load)
           <el-select v-model="form.dataScope" style="width: 100%">
             <el-option v-for="item in dataScopes" :key="item" :label="t(`roles.scope.${item}`)" :value="item" />
           </el-select>
+        </el-form-item>
+        <el-form-item>
+          <template #label>{{ t('roles.service') }}<FieldHelp help="field.roles.service.help" /></template>
+          <div>
+            <el-switch v-model="form.service" />
+            <div class="field-hint">{{ t('roles.serviceHint') }}</div>
+          </div>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -300,6 +323,13 @@ onMounted(load)
 .meta {
   color: #6b7280;
   font-size: 13px;
+}
+
+.field-hint {
+  margin-top: 4px;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.6;
 }
 </style>
 
