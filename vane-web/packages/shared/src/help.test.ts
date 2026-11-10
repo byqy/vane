@@ -60,6 +60,7 @@ describe('页面内帮助文案', () => {
     for (const page of guidedPages) {
       const key = helpGuideKey(page)
       expect(guideExamples[page], `${page} 需要示例代码块`).toBeTruthy()
+      expect(helpLines(zh[key]).length, `${key} 必须按行分条`).toBeGreaterThan(1)
       for (const locale of locales) {
         const text = messages[locale][key]
         expect(typeof text, `${locale}/${key}`).toBe('string')

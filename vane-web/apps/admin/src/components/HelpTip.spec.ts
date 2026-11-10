@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
-import { messages } from '@vane/shared'
+import { messages, type HelpPage } from '@vane/shared'
 import HelpTip from './HelpTip.vue'
 
 const M = messages['zh-CN'] as Record<string, string>
 
-function mountTip(locale: 'zh-CN' | 'en' = 'zh-CN') {
+function mountTip(locale: 'zh-CN' | 'en' = 'zh-CN', page: HelpPage = 'navs') {
   const i18n = createI18n({ legacy: false, locale, fallbackLocale: 'zh-CN', messages })
   return mount(HelpTip, {
     attachTo: document.body,
-    props: { page: 'navs', title: locale === 'zh-CN' ? '导航管理' : 'Navigation' },
+    props: { page, title: locale === 'zh-CN' ? '导航管理' : 'Navigation' },
     global: { plugins: [i18n] }
   })
 }
@@ -67,6 +67,31 @@ describe('HelpTip', () => {
     expect(text).toContain('Help · Navigation')
     expect(text).toContain(messages.en['help.navs.what'])
     expect(text).not.toContain(M['help.navs.what'])
+    wrapper.unmount()
+  })
+
+  it('接入指南默认收起，按需展开要点与示例配置', async () => {
+    const wrapper = mountTip('zh-CN', 'roles')
+    await wrapper.get('button.help-tip').trigger('click')
+    await flushPromises()
+
+    expect(drawerText()).toContain(M['help.guide'])
+    expect(document.querySelector('.disclosure-body')).toBeNull()
+    expect(drawerText()).not.toContain(M['help.example'])
+
+    const disclosure = document.querySelector('.disclosure') as HTMLButtonElement
+    disclosure.click()
+    await flushPromises()
+    expect(document.querySelector('.disclosure-body')).not.toBeNull()
+    expect(document.querySelectorAll('.guide-list li').length).toBeGreaterThanOrEqual(6)
+    expect(document.querySelector('.code-card')).toBeNull()
+
+    const exampleToggle = document.querySelector('.example-toggle') as HTMLButtonElement
+    exampleToggle.click()
+    await flushPromises()
+    expect(document.querySelector('.code-card')).not.toBeNull()
+    expect(document.querySelector('.help-example')?.textContent).toContain('/api/v1/agent/tools/mcp-server')
+    expect(document.querySelector('.copy-btn')).not.toBeNull()
     wrapper.unmount()
   })
 })
