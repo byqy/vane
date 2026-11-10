@@ -160,6 +160,35 @@ class VaneIntegrationTest {
     }
 
     @Test
+    void rememberMeControlsRefreshCookiePersistence() throws Exception {
+        HttpResponse<String> persistent = post("/api/v1/auth/login",
+                Map.of("username", ADMIN, "password", ADMIN_PASSWORD, "rememberMe", true), null);
+        assertThat(persistent.statusCode()).isEqualTo(200);
+        assertThat(persistent.headers().firstValue(HttpHeaders.SET_COOKIE).orElse(""))
+                .contains("__Host-REFRESH=").contains("Max-Age=");
+
+        HttpResponse<String> session = post("/api/v1/auth/login",
+                Map.of("username", ADMIN, "password", ADMIN_PASSWORD, "rememberMe", false), null);
+        assertThat(session.statusCode()).isEqualTo(200);
+        String sessionCookie = session.headers().firstValue(HttpHeaders.SET_COOKIE).orElse("");
+        assertThat(sessionCookie).contains("__Host-REFRESH-SESSION=")
+                .doesNotContain("Max-Age").doesNotContain("Expires");
+
+        // 会话级 Cookie 经 refresh 轮换后仍是会话级，不会被自动续成 7 天
+        String value = sessionCookie.substring(sessionCookie.indexOf('=') + 1, sessionCookie.indexOf(';'));
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl() + "/api/v1/auth/refresh"))
+                .timeout(Duration.ofSeconds(20))
+                .header(HttpHeaders.COOKIE, "__Host-REFRESH-SESSION=" + value)
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build();
+        HttpResponse<String> refreshed = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+        assertThat(refreshed.statusCode()).withFailMessage("refresh body: %s", refreshed.body()).isEqualTo(200);
+        assertThat(refreshed.headers().firstValue(HttpHeaders.SET_COOKIE).orElse(""))
+                .contains("__Host-REFRESH-SESSION=").doesNotContain("Max-Age");
+    }
+
+    @Test
     void unauthenticatedAdminRequestIsRejectedWithProblemDetails() throws Exception {
         HttpResponse<String> response = get("/api/v1/admin/users", null);
 

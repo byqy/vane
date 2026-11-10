@@ -620,7 +620,12 @@ const message = {
   "sms.noReceipts": "Chưa có biên nhận",
   "sms.providerStatus": "Trạng thái nhà cung cấp",
   "roles.service": "Vai trò dịch vụ",
-  "roles.serviceHint": "Dành cho tài khoản tự động hóa chuyên dụng (Agent). Khi bật, tài khoản sẽ chịu các ràng buộc bổ sung như xác nhận kép đối với thao tác ghi rủi ro cao. Chỉ cấp quyền tối thiểu, không cấp quyền xóa."
+  "roles.serviceHint": "Dành cho tài khoản tự động hóa chuyên dụng (Agent). Khi bật, tài khoản sẽ chịu các ràng buộc bổ sung như xác nhận kép đối với thao tác ghi rủi ro cao. Chỉ cấp quyền tối thiểu, không cấp quyền xóa.",
+  "login.rememberMe": "Giữ đăng nhập 7 ngày",
+  "login.rememberHint": "Bỏ chọn sẽ đăng xuất khi đóng trình duyệt. Không dùng trên máy dùng chung.",
+  "login.switchAccount": "Đổi tài khoản",
+  "login.sessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+  "login.rememberedAs": "Lần đăng nhập trước: {username}"
 } as Record<string, string>
 
 export default message

@@ -70,7 +70,10 @@ http.interceptors.response.use(
       } catch {
         accessToken = null
         if (typeof window !== 'undefined') {
-          window.location.href = '/login'
+          const admin = window.location.pathname.startsWith('/admin')
+          const loginPath = admin ? '/admin/login' : '/login'
+          const redirect = encodeURIComponent(window.location.pathname + window.location.search)
+          window.location.href = `${loginPath}?reason=expired&redirect=${redirect}`
         }
       }
     }

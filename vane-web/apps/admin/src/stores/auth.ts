@@ -14,8 +14,8 @@ export const useAuthStore = defineStore('auth', {
     menus: (state) => state.me?.menus ?? []
   },
   actions: {
-    async login(username: string, password: string): Promise<void> {
-      const { data } = await http.post<TokenResponse>('/auth/login', { username, password })
+    async login(username: string, password: string, rememberMe = true): Promise<void> {
+      const { data } = await http.post<TokenResponse>('/auth/login', { username, password, rememberMe })
       tokenStore.set(data.accessToken)
       await this.loadMe()
     },

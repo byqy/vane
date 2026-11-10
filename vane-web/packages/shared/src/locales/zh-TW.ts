@@ -620,7 +620,12 @@ const message = {
   "sms.noReceipts": "暫無回執",
   "sms.providerStatus": "廠商狀態",
   "roles.service": "服務角色",
-  "roles.serviceHint": "供自動化程式（Agent）的專用帳號使用。勾選後該帳號受高危操作二次確認等額外約束，請只授予最小權限，且不要授予刪除權限。"
+  "roles.serviceHint": "供自動化程式（Agent）的專用帳號使用。勾選後該帳號受高危操作二次確認等額外約束，請只授予最小權限，且不要授予刪除權限。",
+  "login.rememberMe": "保持登入 7 天",
+  "login.rememberHint": "不勾選則關閉瀏覽器後需重新登入；公共設備請勿勾選",
+  "login.switchAccount": "切換帳號",
+  "login.sessionExpired": "登入已過期，請重新登入",
+  "login.rememberedAs": "上次登入：{username}"
 } as Record<string, string>
 
 export default message

@@ -620,7 +620,12 @@ const message = {
   "sms.noReceipts": "配信レポートはまだありません",
   "sms.providerStatus": "プロバイダーのステータス",
   "roles.service": "サービスロール",
-  "roles.serviceHint": "自動化プログラム（Agent）専用のアカウント向けです。有効にすると、高危険な操作の二重確認などの追加制約が適用されます。最小権限のみを付与し、削除権限は付与しないでください。"
+  "roles.serviceHint": "自動化プログラム（Agent）専用のアカウント向けです。有効にすると、高危険な操作の二重確認などの追加制約が適用されます。最小権限のみを付与し、削除権限は付与しないでください。",
+  "login.rememberMe": "7 日間ログイン状態を保持",
+  "login.rememberHint": "オフにするとブラウザーを閉じた時点でログアウトします。共用端末ではオフにしてください。",
+  "login.switchAccount": "アカウントを切り替える",
+  "login.sessionExpired": "セッションの有効期限が切れました。再度ログインしてください。",
+  "login.rememberedAs": "前回のログイン：{username}"
 } as Record<string, string>
 
 export default message

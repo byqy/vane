@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.32（草案） |
+| 版本 | v0.33（草案） |
 | 状态 | 待评审 |
 | 效力 | HTTP 语义、响应模型、错误码、分页与序列化的唯一详细规范；摘要见 [01 基线](01-技术栈与规范基线.md) §8 |
 | 上游 | [01 技术栈与规范基线](01-技术栈与规范基线.md)、[需求设计总纲](需求设计总纲.md) |
@@ -399,6 +399,11 @@ access 令牌只存内存，**不得**写入 `localStorage`、`sessionStorage` �
 **Cookie 与请求校验**
 
 - `__Host-REFRESH`：`Secure` + `Path=/` + `HttpOnly` + `SameSite=Strict`，不带 `Domain`（`__Host-` 前缀要求 `Path=/`）。
+- **保持登录**：`POST /api/v1/auth/login` 与 `POST /api/v1/auth/mfa/verify` 的请求体可带 `rememberMe`（布尔，缺省 `true`，兼容既有客户端）。
+  - `true`：下发持久 Cookie（`Max-Age` = refresh 剩余有效期，默认 7 天），关闭浏览器/重启后端后仍可用 Cookie 静默换 access。
+  - `false`：下发会话级 Cookie（名称后缀 `-SESSION`，**不带 `Max-Age`/`Expires`**），关闭浏览器即失效；`refresh` 轮换时沿用同名，会话级不会被自动续成持久级。
+  - 本地 http 开发下名称相应降级为 `REFRESH` / `REFRESH-SESSION`。`logout` 同时清除两个名称。
+  - 该选项只控制 Cookie 的持久化属性；服务端令牌 TTL、令牌族撤销与复用检测不变。公共设备不应勾选，服务账号不依赖该选项。
 - **用户偏好**：`PATCH /api/v1/auth/me/preferences`，body 可含 `locale`（BCP-47）与 `timezone`（IANA ID，如 `Asia/Shanghai`），至少提供一个字段，成功返回 204。`locale` 不在支持清单、`timezone` 不是合法 IANA ID 或两者皆空时返回 422。偏好写入 `iam_user.locale` / `iam_user.timezone`，由 `/auth/me` 同名同义字段回读。
 - **本地开发例外**：`vane.auth.cookie-secure=false`（http 环境）时 Cookie 名降级为 `REFRESH`。浏览器会丢弃「带 `__Host-` 前缀但缺少 `Secure`」的 Cookie，不降级会导致刷新页面后丢失会话；生产必须恢复 `AUTH_COOKIE_SECURE=true` 并使用 `__Host-REFRESH`。
 - `login`、`refresh`、`logout` 三个接口必须校验 `Origin` 与站点同源。

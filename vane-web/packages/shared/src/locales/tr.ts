@@ -620,7 +620,12 @@ const message = {
   "sms.noReceipts": "Henüz makbuz yok",
   "sms.providerStatus": "Sağlayıcı durumu",
   "roles.service": "Servis rolü",
-  "roles.serviceHint": "Otomasyon programlarının (Agent) özel hesapları içindir. Etkinleştirildiğinde hesap, yüksek riskli yazma işlemleri için ek onay gibi ek kısıtlamalara tabi olur. Yalnızca en az ayrıcalığı verin, asla silme yetkisi vermeyin."
+  "roles.serviceHint": "Otomasyon programlarının (Agent) özel hesapları içindir. Etkinleştirildiğinde hesap, yüksek riskli yazma işlemleri için ek onay gibi ek kısıtlamalara tabi olur. Yalnızca en az ayrıcalığı verin, asla silme yetkisi vermeyin.",
+  "login.rememberMe": "7 gün oturumum açık kalsın",
+  "login.rememberHint": "Kapatılırsa tarayıcı kapanınca oturum sona erer. Ortak cihazlarda kapatın.",
+  "login.switchAccount": "Hesap değiştir",
+  "login.sessionExpired": "Oturum süresi doldu. Lütfen yeniden giriş yapın.",
+  "login.rememberedAs": "Son giriş: {username}"
 } as Record<string, string>
 
 export default message

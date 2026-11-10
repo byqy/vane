@@ -620,7 +620,12 @@ const message = {
   "sms.noReceipts": "No receipts yet",
   "sms.providerStatus": "Provider status",
   "roles.service": "Service role",
-  "roles.serviceHint": "For dedicated automation (Agent) accounts. Once enabled, the account is subject to extra guardrails such as double confirmation for high-risk writes. Grant only minimal permissions and never delete."
+  "roles.serviceHint": "For dedicated automation (Agent) accounts. Once enabled, the account is subject to extra guardrails such as double confirmation for high-risk writes. Grant only minimal permissions and never delete.",
+  "login.rememberMe": "Keep me signed in for 7 days",
+  "login.rememberHint": "If unchecked, closing the browser signs you out. Do not use on shared devices.",
+  "login.switchAccount": "Switch account",
+  "login.sessionExpired": "Your session has expired. Please sign in again.",
+  "login.rememberedAs": "Last sign-in: {username}"
 } as Record<string, string>
 
 export default message

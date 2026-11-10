@@ -620,7 +620,12 @@ const message = {
   "sms.noReceipts": "Nog geen ontvangstbewijzen",
   "sms.providerStatus": "Status van provider",
   "roles.service": "Servicerol",
-  "roles.serviceHint": "Voor specifieke automatiseringsaccounts (Agent). Na inschakeling gelden extra beveiligingen zoals dubbele bevestiging bij risicovolle schrijfacties. Ken alleen minimale rechten toe, nooit verwijderen."
+  "roles.serviceHint": "Voor specifieke automatiseringsaccounts (Agent). Na inschakeling gelden extra beveiligingen zoals dubbele bevestiging bij risicovolle schrijfacties. Ken alleen minimale rechten toe, nooit verwijderen.",
+  "login.rememberMe": "7 dagen ingelogd blijven",
+  "login.rememberHint": "Uitgeschakeld betekent uitloggen bij het sluiten van de browser. Gebruik dit niet op gedeelde apparaten.",
+  "login.switchAccount": "Ander account",
+  "login.sessionExpired": "Sessie verlopen. Meld je opnieuw aan.",
+  "login.rememberedAs": "Laatste aanmelding: {username}"
 } as Record<string, string>
 
 export default message

@@ -10,7 +10,7 @@ public final class MfaDtos {
     private MfaDtos() {
     }
 
-    public record VerifyRequest(@NotBlank String mfaToken, @NotBlank String code) {
+    public record VerifyRequest(@NotBlank String mfaToken, @NotBlank String code, Boolean rememberMe) {
     }
 
     public record BindRequest(@NotBlank String password) {

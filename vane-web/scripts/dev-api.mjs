@@ -38,7 +38,7 @@ console.log(`[dev:api] jar : ${jar}`)
 console.log(`[dev:api] db  : ${env.DB_URL}`)
 console.log('[dev:api] 健康检查: http://localhost:8080/actuator/health')
 
-const child = spawn(java, ['-jar', jar], { cwd: serverRoot, env, stdio: 'inherit' })
+const child = spawn(java, ['-jar', jar, '--server.port=8080'], { cwd: serverRoot, env, stdio: 'inherit' })
 
 child.on('exit', (code, signal) => {
   if (signal) {

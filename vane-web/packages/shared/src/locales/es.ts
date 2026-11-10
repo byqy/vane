@@ -620,7 +620,12 @@ const message = {
   "sms.noReceipts": "Aún no hay acuses de entrega",
   "sms.providerStatus": "Estado del proveedor",
   "roles.service": "Rol de servicio",
-  "roles.serviceHint": "Para cuentas de automatización dedicadas (Agent). Al activarlo, la cuenta queda sujeta a salvaguardas adicionales, como la doble confirmación de escrituras de alto riesgo. Conceda solo permisos mínimos, nunca de eliminación."
+  "roles.serviceHint": "Para cuentas de automatización dedicadas (Agent). Al activarlo, la cuenta queda sujeta a salvaguardas adicionales, como la doble confirmación de escrituras de alto riesgo. Conceda solo permisos mínimos, nunca de eliminación.",
+  "login.rememberMe": "Mantener la sesión 7 días",
+  "login.rememberHint": "Si se desactiva, cerrar el navegador cierra la sesión. Desactívalo en equipos compartidos.",
+  "login.switchAccount": "Cambiar de cuenta",
+  "login.sessionExpired": "La sesión ha caducado. Inicia sesión de nuevo.",
+  "login.rememberedAs": "Último acceso: {username}"
 } as Record<string, string>
 
 export default message

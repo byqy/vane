@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.4（草案） |
+| 版本 | v0.5（草案） |
 | 状态 | 待评审 |
 | 效力 | 在本仓库动手时的操作约定：构建、验证、契约快照、自检与常见坑；与 [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md) 冲突时以那两册为准 |
 | 上游 | [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md)、[需求设计总纲](需求设计总纲.md) |
@@ -80,6 +80,7 @@ cd D:\ProgramData\Code\byqy\tby
 | 本机请求 `127.0.0.1:8080` 返回 `502 upstream connect failed` | 会话里带着 `HTTP_PROXY`/`HTTPS_PROXY`（`WORKBUDDY_PROXY_SOURCE=system`），本机流量也被代理。清空 `HTTP_PROXY`/`HTTPS_PROXY`、设 `NO_PROXY=127.0.0.1,localhost`，或 `Invoke-RestMethod -Proxy $null` / `curl --noproxy '*'` |
 | 命令行起 jar 后监听随机端口 | 环境里已有 `SERVER__PORT`（Spring 宽松绑定到 `server.port`）。显式追加 `--server.port=8080`（命令行参数优先级最高） |
 | 命令行起 jar 报 `password authentication failed for user "vane"` | `application.yaml` 默认 `vane/vane`，本地容器是 `postgres/postgres`。起进程时传 `DB_USERNAME=postgres DB_PASSWORD=postgres` |
+| 重启浏览器/后端后每次都要重新输密码 | 漏了 `AUTH_COOKIE_SECURE=false`：`application.yaml` 默认 `true`，会下发 `Secure; __Host-REFRESH`，本地 http 地址下浏览器不保存，7 天免登录失效。本地必须设为 `false`（Cookie 降级为 `REFRESH`）；生产恢复 `true`。最稳妥是直接用 `pnpm dev:api`，它已集中这些环境变量 |
 | HTML 里读到的中文变成 `副作���` 这类替换符 | 该文件曾被以非 UTF-8 写回。改动这类文件时顺带修掉，并确认写盘为 UTF-8 |
 
 ## 7. 角色与分派

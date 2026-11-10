@@ -620,7 +620,12 @@ const message = {
   "sms.noReceipts": "전송 결과가 없습니다",
   "sms.providerStatus": "통신사 상태",
   "roles.service": "서비스 역할",
-  "roles.serviceHint": "자동화 프로그램(Agent) 전용 계정용입니다. 사용 시 고위험 작업 이중 확인 등 추가 제약이 적용되며, 최소 권한만 부여하고 삭제 권한은 부여하지 마십시오."
+  "roles.serviceHint": "자동화 프로그램(Agent) 전용 계정용입니다. 사용 시 고위험 작업 이중 확인 등 추가 제약이 적용되며, 최소 권한만 부여하고 삭제 권한은 부여하지 마십시오.",
+  "login.rememberMe": "7일 동안 로그인 유지",
+  "login.rememberHint": "끄면 브라우저를 닫을 때 로그아웃됩니다. 공용 기기에서는 끄십시오.",
+  "login.switchAccount": "계정 전환",
+  "login.sessionExpired": "세션이 만료되었습니다. 다시 로그인해 주세요.",
+  "login.rememberedAs": "마지막 로그인: {username}"
 } as Record<string, string>
 
 export default message

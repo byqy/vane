@@ -41,6 +41,10 @@ import xyz.byqy.vane.system.application.SysConfigService;
  * refresh 只走 HttpOnly Refresh Cookie（SameSite=Strict + Path=/）：
  * 生产用 {@code __Host-REFRESH}（必须 Secure）；本地 http 开发用 {@code REFRESH}，
  * 因为浏览器会直接丢弃「带 __Host- 前缀但没有 Secure」的 Cookie。
+ *
+ * <p>「保持登录」用两个 Cookie 名区分：持久名带 Max-Age（7 天），会话名以
+ * {@code -SESSION} 结尾且不带 Max-Age（关闭浏览器即失效）。refresh 轮换时沿用
+ * 同名，会话级不会被自动续成持久级。服务端令牌 TTL、族撤销与复用检测不变。</p>
  */
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -48,6 +52,8 @@ public class AuthController {
 
     static final String SECURE_REFRESH_COOKIE = "__Host-REFRESH";
     static final String DEV_REFRESH_COOKIE = "REFRESH";
+    static final String SECURE_SESSION_COOKIE = "__Host-REFRESH-SESSION";
+    static final String DEV_SESSION_COOKIE = "REFRESH-SESSION";
 
     private final AuthService authService;
     private final MeQueryService meQueryService;
@@ -84,13 +90,15 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request,
                                               HttpServletRequest http) {
+        boolean persistent = isPersistent(request.rememberMe());
         LoginResult result = authService.login(request.username(), request.password(), "WEB",
                 null, http.getHeader(HttpHeaders.USER_AGENT), clientIp(http));
         if (result.mfaRequired()) {
             return ResponseEntity.ok(AuthResponse.mfaChallenge(result.mfaToken()));
         }
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, refreshCookie(result.refreshToken(), result.refreshExpiresAt()).toString())
+                .header(HttpHeaders.SET_COOKIE,
+                        refreshCookie(result.refreshToken(), result.refreshExpiresAt(), persistent).toString())
                 .body(AuthResponse.tokens(result.accessToken(), result.accessExpiresInSeconds()));
     }
 
@@ -99,7 +107,8 @@ public class AuthController {
         LoginResult result = mfaService.verifyLogin(request.mfaToken(), request.code(),
                 http.getHeader(HttpHeaders.USER_AGENT), clientIp(http));
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, refreshCookie(result.refreshToken(), result.refreshExpiresAt()).toString())
+                .header(HttpHeaders.SET_COOKIE,
+                        refreshCookie(result.refreshToken(), result.refreshExpiresAt(), isPersistent(request.rememberMe())).toString())
                 .body(AuthResponse.tokens(result.accessToken(), result.accessExpiresInSeconds()));
     }
 
@@ -132,22 +141,26 @@ public class AuthController {
 
     @PostMapping("/refresh")
     public ResponseEntity<TokenResponse> refresh(HttpServletRequest http) {
-        String refreshToken = readRefreshToken(http);
-        if (refreshToken == null || refreshToken.isBlank()) {
+        RefreshCookie cookie = readRefreshCookie(http);
+        if (cookie == null || cookie.value().isBlank()) {
             throw new ApiException(CommonErrors.AUTH_TOKEN_MISSING);
         }
-        LoginResult result = authService.refresh(refreshToken, http.getHeader(HttpHeaders.USER_AGENT), clientIp(http));
+        LoginResult result = authService.refresh(cookie.value(), http.getHeader(HttpHeaders.USER_AGENT), clientIp(http));
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, refreshCookie(result.refreshToken(), result.refreshExpiresAt()).toString())
+                .header(HttpHeaders.SET_COOKIE,
+                        refreshCookie(result.refreshToken(), result.refreshExpiresAt(), cookie.persistent()).toString())
                 .body(new TokenResponse(result.accessToken(), "Bearer", result.accessExpiresInSeconds()));
     }
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(HttpServletRequest http) {
-        authService.logout(readRefreshToken(http));
-        ResponseCookie cleared = ResponseCookie.from(refreshCookieName(), "")
-                .httpOnly(true).secure(cookieSecure).sameSite("Strict").path("/").maxAge(0).build();
-        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cleared.toString()).build();
+        RefreshCookie cookie = readRefreshCookie(http);
+        if (cookie != null) {
+            authService.logout(cookie.value());
+        }
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, clearedCookie(true).toString(), clearedCookie(false).toString())
+                .build();
     }
 
     @GetMapping("/me")
@@ -179,37 +192,56 @@ public class AuthController {
     }
 
     /** 生产（Secure）用 __Host- 前缀；本地 http 降级为普通名称，否则浏览器拒收。 */
-    private String refreshCookieName() {
-        return cookieSecure ? SECURE_REFRESH_COOKIE : DEV_REFRESH_COOKIE;
+    private String refreshCookieName(boolean persistent) {
+        if (cookieSecure) {
+            return persistent ? SECURE_REFRESH_COOKIE : SECURE_SESSION_COOKIE;
+        }
+        return persistent ? DEV_REFRESH_COOKIE : DEV_SESSION_COOKIE;
+    }
+
+    private static boolean isPersistent(Boolean rememberMe) {
+        return rememberMe == null || rememberMe;
+    }
+
+    /** 读到的 refresh Cookie 及其持久性；会话级优先，避免同名残留被误判。 */
+    private record RefreshCookie(boolean persistent, String value) {
     }
 
     /** 兼容两种名称：改配置后旧 Cookie 仍可被判读，便于平滑切换。 */
-    private static String readRefreshToken(HttpServletRequest request) {
+    private static RefreshCookie readRefreshCookie(HttpServletRequest request) {
         Cookie[] cookies = request.getCookies();
         if (cookies == null) {
             return null;
         }
-        String legacy = null;
         for (Cookie cookie : cookies) {
-            if (SECURE_REFRESH_COOKIE.equals(cookie.getName())) {
-                return cookie.getValue();
-            }
-            if (DEV_REFRESH_COOKIE.equals(cookie.getName())) {
-                legacy = cookie.getValue();
+            if (SECURE_SESSION_COOKIE.equals(cookie.getName()) || DEV_SESSION_COOKIE.equals(cookie.getName())) {
+                return new RefreshCookie(false, cookie.getValue());
             }
         }
-        return legacy;
+        for (Cookie cookie : cookies) {
+            if (SECURE_REFRESH_COOKIE.equals(cookie.getName()) || DEV_REFRESH_COOKIE.equals(cookie.getName())) {
+                return new RefreshCookie(true, cookie.getValue());
+            }
+        }
+        return null;
     }
 
-    private ResponseCookie refreshCookie(String token, Instant expiresAt) {
-        Duration maxAge = Duration.between(Instant.now(), expiresAt);
-        return ResponseCookie.from(refreshCookieName(), token)
+    private ResponseCookie refreshCookie(String token, Instant expiresAt, boolean persistent) {
+        var builder = ResponseCookie.from(refreshCookieName(persistent), token)
                 .httpOnly(true)
                 .secure(cookieSecure)
                 .sameSite("Strict")
-                .path("/")
-                .maxAge(maxAge.isNegative() ? Duration.ZERO : maxAge)
-                .build();
+                .path("/");
+        if (persistent) {
+            Duration maxAge = Duration.between(Instant.now(), expiresAt);
+            builder.maxAge(maxAge.isNegative() ? Duration.ZERO : maxAge);
+        }
+        return builder.build();
+    }
+
+    private ResponseCookie clearedCookie(boolean persistent) {
+        return ResponseCookie.from(refreshCookieName(persistent), "")
+                .httpOnly(true).secure(cookieSecure).sameSite("Strict").path("/").maxAge(0).build();
     }
 
     private static String clientIp(HttpServletRequest request) {

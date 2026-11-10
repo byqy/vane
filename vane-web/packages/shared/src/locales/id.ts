@@ -620,7 +620,12 @@ const message = {
   "sms.noReceipts": "Belum ada tanda terima",
   "sms.providerStatus": "Status penyedia",
   "roles.service": "Peran layanan",
-  "roles.serviceHint": "Untuk akun otomasi khusus (Agent). Setelah diaktifkan, akun tunduk pada batasan tambahan seperti konfirmasi ganda untuk penulisan berisiko tinggi. Berikan hanya izin minimal, jangan pernah izin hapus."
+  "roles.serviceHint": "Untuk akun otomasi khusus (Agent). Setelah diaktifkan, akun tunduk pada batasan tambahan seperti konfirmasi ganda untuk penulisan berisiko tinggi. Berikan hanya izin minimal, jangan pernah izin hapus.",
+  "login.rememberMe": "Tetap masuk selama 7 hari",
+  "login.rememberHint": "Jika tidak dicentang, menutup browser akan keluar. Nonaktifkan di perangkat bersama.",
+  "login.switchAccount": "Ganti akun",
+  "login.sessionExpired": "Sesi berakhir. Silakan masuk lagi.",
+  "login.rememberedAs": "Masuk terakhir: {username}"
 } as Record<string, string>
 
 export default message

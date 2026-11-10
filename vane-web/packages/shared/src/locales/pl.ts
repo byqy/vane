@@ -620,7 +620,12 @@ const message = {
   "sms.noReceipts": "Brak potwierdzeń",
   "sms.providerStatus": "Status dostawcy",
   "roles.service": "Rola serwisowa",
-  "roles.serviceHint": "Dla dedykowanych kont automatyzacji (Agent). Po włączeniu konto podlega dodatkowym zabezpieczeniom, np. podwójnemu potwierdzeniu ryzykownych zapisów. Nadawaj tylko minimalne uprawnienia, nigdy uprawnień do usuwania."
+  "roles.serviceHint": "Dla dedykowanych kont automatyzacji (Agent). Po włączeniu konto podlega dodatkowym zabezpieczeniom, np. podwójnemu potwierdzeniu ryzykownych zapisów. Nadawaj tylko minimalne uprawnienia, nigdy uprawnień do usuwania.",
+  "login.rememberMe": "Pozostań zalogowany przez 7 dni",
+  "login.rememberHint": "Gdy wyłączone, zamknięcie przeglądarki wylogowuje. Wyłącz na współdzielonych urządzeniach.",
+  "login.switchAccount": "Zmień konto",
+  "login.sessionExpired": "Sesja wygasła. Zaloguj się ponownie.",
+  "login.rememberedAs": "Ostatnie logowanie: {username}"
 } as Record<string, string>
 
 export default message

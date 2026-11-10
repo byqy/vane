@@ -6,6 +6,7 @@
 
 ### 变更
 
+- **登录页「保持登录」**：`login` / `mfa/verify` 请求体新增 `rememberMe`（缺省 true）；`false` 时下发会话级 Cookie（`REFRESH-SESSION`，无 `Max-Age`），refresh 轮换保持会话级，登出同时清除两种 Cookie。前端新增保持登录勾选、记住上次用户名与切换账号、会话过期提示与正确的 `/admin/login` 跳转；20 种语言文案。修复本地开发漏设 `AUTH_COOKIE_SECURE=false` 导致重启后必须重新输密码的问题，并固化到 `pnpm dev:api` 与 playbook。
 - **Agent 工具随 jar 分发**：新增只读端点 `GET /api/v1/agent/tools/mcp-server` 与 `/api/v1/agent/tools/cli`（登录即可，无特殊权限码），从 jar 内分发零依赖的 MCP server 与 CLI 脚本——部署后接 Agent 无需访问代码仓库；打包内容与 `tools/` 源文件由同步测试守护。
 - **后台角色页支持服务角色与 Agent 授权说明**：角色新建/编辑表单新增「服务角色」开关（此前只能靠 API 设置 `service`），列表对服务角色打标；页面帮助与字段帮助（20 种语言）说明如何创建服务角色、授予最小权限并让 Agent 通过 `/api/v1/agent/capabilities` 自发现可用操作。
 - **依赖基线批量升级**（ADR-028）：Spring Boot 4.1.2、JaCoCo 0.8.15、libphonenumber 9.0.42、Vite 8.3.5、vue-i18n 11.4.16、jsdom 30.1.3、unplugin-vue-components 32.1.0、unplugin-auto-import 21.1.0；CI 动作升级至 actions/checkout@v7、actions/setup-java@v6、actions/setup-node@v7、pnpm/action-setup@v6。
