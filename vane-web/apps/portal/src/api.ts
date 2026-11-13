@@ -1,9 +1,11 @@
 import {
   http,
+  tokenStore,
   type PageResult,
   type PublicArticleView,
   type PublicProductDetail,
-  type PublicProductView
+  type PublicProductView,
+  type TokenResponse
 } from '@vane/shared'
 
 /**
@@ -132,4 +134,79 @@ export async function fetchNotices(size = 20): Promise<PublicNotice[]> {
 /** 公开文件地址（图片与视频统一走这个前缀，要求文件 visibility=PUBLIC）。 */
 export function fileUrl(fileId: string): string {
   return `/api/v1/public/files/${fileId}`
+}
+
+// ---------- 门户公开账号（ADR-031） ----------
+
+export interface SessionUser {
+  id: string
+  username: string
+  mustChangePassword: boolean
+  roles: string[]
+  locale: string | null
+}
+
+export interface RegisterPayload {
+  username: string
+  password: string
+  phone: string
+  code: string
+  email?: string
+  locale?: string
+}
+
+export interface ResetPayload {
+  username: string
+  phone: string
+  code: string
+  newPassword: string
+}
+
+/** 发送短信验证码；scene 为 REGISTER 或 RESET_PASSWORD（03 §14）。 */
+export async function sendSmsCode(scene: 'REGISTER' | 'RESET_PASSWORD', phone: string, locale: string): Promise<void> {
+  await http.post('/auth/sms-code/send', { scene, phone, locale })
+}
+
+export async function register(payload: RegisterPayload): Promise<void> {
+  await http.post('/auth/register', payload)
+}
+
+export async function resetPassword(payload: ResetPayload): Promise<void> {
+  await http.post('/auth/password/reset', payload)
+}
+
+export async function login(username: string, password: string, rememberMe = true): Promise<SessionUser> {
+  const { data } = await http.post<TokenResponse>('/auth/login', { username, password, rememberMe })
+  tokenStore.set(data.accessToken)
+  const { data: me } = await http.get<SessionUser>('/auth/me')
+  return me
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await http.post('/auth/logout', null)
+  } finally {
+    tokenStore.set(null)
+  }
+}
+
+/** 刷新页面后靠 refresh Cookie 静默恢复会话；失败视为游客，不报错。 */
+export async function restoreSession(): Promise<SessionUser | null> {
+  if (tokenStore.get()) {
+    try {
+      const { data } = await http.get<SessionUser>('/auth/me')
+      return data
+    } catch {
+      tokenStore.set(null)
+    }
+  }
+  try {
+    const { data } = await http.post<TokenResponse>('/auth/refresh', null)
+    tokenStore.set(data.accessToken)
+    const { data: me } = await http.get<SessionUser>('/auth/me')
+    return me
+  } catch {
+    tokenStore.set(null)
+    return null
+  }
 }

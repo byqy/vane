@@ -6,6 +6,9 @@
 
 ### 变更
 
+- **门户账号体系（ADR-031、PTL-03）**：后端新增 `POST /api/v1/auth/register` 与 `/api/v1/auth/password/reset`，注册默认由系统参数 `portal.register.enabled` 关闭、新用户绑定零权限 `PORTAL_MEMBER` 角色与 `PORTAL` 部门；注册与找回复用短信验证码（新增 `REGISTER` 场景），找回失败统一错误码防账号枚举、成功后撤销全部 refresh 族。新增 5 个错误码（21 语言文案）与 5 个集成测试。
+- **门户页面（PTL-02/03）**：新增登录、注册、找回密码与 403 / 404 / 500 / 维护模式错误页，页头按会话显示登录入口与退出，刷新后靠 refresh Cookie 静默恢复；20 语言 × 21 个文案键，新增 5 个前端测试。
+- **迁移 V21**：写入注册开关、门户会员角色与部门种子（不新增表/列）。
 - **E2E 冒烟接入 CI**：新增 `@playwright/test 1.65.0` 与 `vane-web/e2e/` 六个 Chromium 用例（登录、刷新免密恢复、公告 CRUD、权限可见性、i18n 切换）；`globalSetup` 等后端健康并自动完成首登强制改密，测试凭据全为假值、不读取真实账号。CI 新增 `e2e` job：Compose 起 PG/Valkey → 构建启动 jar → `pnpm e2e`，失败上传报告。两个 Vite dev server 支持 `VITE_API_TARGET` 指向隔离后端。
 - **Compose 修复**：PostgreSQL 18 要求卷挂 `/var/lib/postgresql`（原挂 `/var/lib/postgresql/data` 会被判定为旧版数据并拒绝启动）；valkey 增加可选宿主端口映射 `VALKEY_PORT`，供应用不在 Compose 内运行时连接。
 - **帮助抽屉重排版**：默认只显示简介卡与编号步骤，较长的「接入指南」与「示例配置」改为两级按需展开，代码块加复制按钮与等宽排版；修复指南文案换行被二次转义导致 6 条要点挤成一大段的问题（20 种语言），并加分条数回归断言。

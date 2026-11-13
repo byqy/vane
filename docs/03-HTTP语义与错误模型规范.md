@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.33（草案） |
+| 版本 | v0.34（草案） |
 | 状态 | 待评审 |
 | 效力 | HTTP 语义、响应模型、错误码、分页与序列化的唯一详细规范；摘要见 [01 基线](01-技术栈与规范基线.md) §8 |
 | 上游 | [01 技术栈与规范基线](01-技术栈与规范基线.md)、[需求设计总纲](需求设计总纲.md) |
@@ -371,6 +371,29 @@ access 令牌只存内存，**不得**写入 `localStorage`、`sessionStorage` �
 | GET | `/api/v1/auth/me` | 当前用户与权限 |
 | POST | `/api/v1/auth/mfa/bind` | 绑定 TOTP：**需当前密码或短期 step-up 令牌**；返回密钥与二维码，首次校验通过后启用 |
 | POST | `/api/v1/auth/mfa/verify` | 校验 TOTP 或恢复码，换取 access 与 refresh |
+
+**公开账号接口（门户，ADR-031）**
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/v1/auth/register` | 注册；受系统参数 `portal.register.enabled` 控制，成功 `201` + `Location`，关闭时 `403` |
+| POST | `/api/v1/auth/password/reset` | 短信验证码重置密码，成功 `204`；账号不存在 / 手机号不匹配统一返回 `422`，防枚举 |
+| POST | `/api/v1/auth/sms-code/send` | 发送验证码，`scene` 可取 `REGISTER`、`RESET_PASSWORD`（ADR-022 §18.3） |
+
+- 注册请求体 `{"username":"…","password":"…","phone":"…","code":"…","email":"…?","locale":"…?"}`；用户名 / 邮箱 / 手机号唯一性冲突返回 `409`，密码不满足 `security.password.min-length` 返回 `422`，验证码无效 / 过期沿用 `SMS_CODE_*` 错误码。
+- 重置请求体 `{"username":"…","phone":"…","code":"…","newPassword":"…"}`；成功后撤销该用户全部 refresh 令牌族。
+- 注册用户绑定内置角色 `PORTAL_MEMBER`（零权限码）与部门 `PORTAL`，因此 `/auth/me` 的菜单为空，无法进入后台功能。
+
+**公开账号错误码**
+
+| code | 状态码 | 含义 |
+|---|---|---|
+| `AUTH.REGISTER.DISABLED` | 403 | 注册未开放 |
+| `AUTH.REGISTER.USERNAME_TAKEN` | 409 | 用户名已占用 |
+| `AUTH.REGISTER.EMAIL_TAKEN` | 409 | 邮箱已占用 |
+| `AUTH.REGISTER.PHONE_TAKEN` | 409 | 手机号已占用 |
+| `AUTH.PASSWORD.RESET.FAILED` | 422 | 账号与手机号不匹配（不细分，防枚举） |
+| `SMS_CODE_INVALID` / `SMS_CODE_EXPIRED` / `SMS_CODE_ATTEMPTS_EXCEEDED` | 422 / 429 | 复用 ADR-022 既有错误码 |
 
 登录响应体：
 

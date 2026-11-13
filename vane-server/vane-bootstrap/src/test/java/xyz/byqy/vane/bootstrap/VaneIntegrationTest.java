@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
@@ -17,6 +20,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -26,6 +30,7 @@ import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import xyz.byqy.vane.system.application.SmsPhoneValidator;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -74,6 +79,12 @@ class VaneIntegrationTest {
     @Autowired
     JdbcTemplate jdbc;
 
+    @Autowired
+    StringRedisTemplate redis;
+
+    @Autowired
+    SmsPhoneValidator phones;
+
     @LocalServerPort
     int port;
 
@@ -114,11 +125,11 @@ class VaneIntegrationTest {
 
     @Test
     void seedDataMatchesDocs() {
-        assertThat(count("iam_role where builtin")).isEqualTo(4);
+        assertThat(count("iam_role where builtin")).isEqualTo(5);
         assertThat(xyz.byqy.vane.iam.domain.PermissionCatalog.all()).hasSize(88);
         assertThat(count("iam_role_permission ur join iam_role r on r.id = ur.role_id where r.builtin"))
                 .isEqualTo(213);
-        assertThat(count("sys_config")).isEqualTo(22);
+        assertThat(count("sys_config")).isEqualTo(23);
         assertThat(count("sys_dict_type where deleted_at is null")).isEqualTo(6);
         assertThat(count("sys_message_template where channel = 'EMAIL'")).isEqualTo(2);
     }
@@ -186,6 +197,131 @@ class VaneIntegrationTest {
         assertThat(refreshed.statusCode()).withFailMessage("refresh body: %s", refreshed.body()).isEqualTo(200);
         assertThat(refreshed.headers().firstValue(HttpHeaders.SET_COOKIE).orElse(""))
                 .contains("__Host-REFRESH-SESSION=").doesNotContain("Max-Age");
+    }
+
+    // ---------- 门户公开账号（ADR-031） ----------
+
+    @Test
+    void portalRegistrationDisabledByDefault() throws Exception {
+        setRegistrationEnabled(false);
+        HttpResponse<String> response = post("/api/v1/auth/register", Map.of(
+                "username", "portal-" + UUID.randomUUID(), "password", "Portal@123",
+                "phone", "13800138000", "code", "123456"), null);
+        assertThat(response.statusCode()).isEqualTo(403);
+        assertThat(JSON.readTree(response.body()).path("code").asString())
+                .isEqualTo("AUTH.REGISTER.DISABLED");
+    }
+
+    @Test
+    void portalRegistrationCreatesZeroPrivilegeMember() throws Exception {
+        setRegistrationEnabled(true);
+        String username = "portal-" + UUID.randomUUID();
+        String rawPhone = "13800138001";
+        String e164 = phones.normalize(rawPhone).e164();
+        try {
+            seedSmsCode("REGISTER", e164, "123456");
+            HttpResponse<String> created = post("/api/v1/auth/register", Map.of(
+                    "username", username, "password", "Portal@123", "phone", rawPhone,
+                    "code", "123456", "locale", "zh-CN"), null);
+            assertThat(created.statusCode()).withFailMessage("body: %s", created.body()).isEqualTo(201);
+            assertThat(created.headers().firstValue("Location")).isPresent();
+
+            Integer roles = jdbc.queryForObject("""
+                    select count(*) from iam_user_role ur
+                      join iam_role r on r.id = ur.role_id
+                      join iam_user u on u.id = ur.user_id
+                     where u.username = ? and r.code = 'PORTAL_MEMBER'
+                    """, Integer.class, username);
+            assertThat(roles).isEqualTo(1);
+            assertThat(jdbc.queryForObject(
+                    "select phone from iam_user where username = ?", String.class, username)).isEqualTo(e164);
+            assertThat(jdbc.queryForObject(
+                    "select must_change_password from iam_user where username = ?", Boolean.class, username)).isFalse();
+
+            HttpResponse<String> login = post("/api/v1/auth/login",
+                    Map.of("username", username, "password", "Portal@123"), null);
+            assertThat(login.statusCode()).isEqualTo(200);
+            String token = JSON.readTree(login.body()).path("accessToken").asString();
+            JsonNode me = JSON.readTree(get("/api/v1/auth/me", token).body());
+            assertThat(me.path("menus").size()).isZero();
+            assertThat(me.path("permissions").size()).isZero();
+        } finally {
+            setRegistrationEnabled(false);
+        }
+    }
+
+    @Test
+    void portalRegistrationRejectsInvalidCode() throws Exception {
+        setRegistrationEnabled(true);
+        try {
+            HttpResponse<String> response = post("/api/v1/auth/register", Map.of(
+                    "username", "portal-" + UUID.randomUUID(), "password", "Portal@123",
+                    "phone", "13800138000", "code", "000000"), null);
+            assertThat(response.statusCode()).isEqualTo(422);
+            assertThat(JSON.readTree(response.body()).path("code").asString()).isNotBlank();
+        } finally {
+            setRegistrationEnabled(false);
+        }
+    }
+
+    @Test
+    void passwordResetWithSmsCodeRotatesCredential() throws Exception {
+        String adminToken = accessToken();
+        String deptId = JSON.readTree(get("/api/v1/auth/me", adminToken).body()).path("deptId").asString();
+        String username = "reset-" + UUID.randomUUID();
+        String rawPhone = "13800138002";
+        String e164 = phones.normalize(rawPhone).e164();
+        HttpResponse<String> created = post("/api/v1/admin/users", Map.of(
+                "username", username, "password", "OldPass@123", "deptId", deptId), adminToken);
+        assertThat(created.statusCode()).isEqualTo(201);
+        String userId = JSON.readTree(created.body()).path("id").asString();
+        jdbc.update("update iam_user set phone = ?, must_change_password = false where id = ?",
+                e164, UUID.fromString(userId));
+
+        seedSmsCode("RESET_PASSWORD", e164, "654321");
+        HttpResponse<String> reset = post("/api/v1/auth/password/reset", Map.of(
+                "username", username, "phone", rawPhone, "code", "654321",
+                "newPassword", "NewPass@456"), null);
+        assertThat(reset.statusCode()).withFailMessage("body: %s", reset.body()).isEqualTo(204);
+        assertThat(post("/api/v1/auth/login",
+                Map.of("username", username, "password", "OldPass@123"), null).statusCode()).isEqualTo(401);
+        assertThat(post("/api/v1/auth/login",
+                Map.of("username", username, "password", "NewPass@456"), null).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void passwordResetDoesNotRevealUnknownAccount() throws Exception {
+        String rawPhone = "13800138003";
+        String e164 = phones.normalize(rawPhone).e164();
+        seedSmsCode("RESET_PASSWORD", e164, "111111");
+        HttpResponse<String> response = post("/api/v1/auth/password/reset", Map.of(
+                "username", "no-such-" + UUID.randomUUID(), "phone", rawPhone,
+                "code", "111111", "newPassword", "NewPass@456"), null);
+        assertThat(response.statusCode()).isEqualTo(422);
+        assertThat(JSON.readTree(response.body()).path("code").asString())
+                .isEqualTo("AUTH.PASSWORD.RESET.FAILED");
+    }
+
+    private void setRegistrationEnabled(boolean enabled) {
+        jdbc.update("update sys_config set value_json = ?::jsonb where config_key = 'portal.register.enabled'",
+                String.valueOf(enabled));
+    }
+
+    private void seedSmsCode(String scene, String phoneE164, String code) {
+        String salt = "00112233445566778899aabbccddeeff";
+        String hash = sha256Hex(phoneE164);
+        redis.opsForValue().set("vane:sms:code:" + scene + ":" + hash,
+                salt + ":" + sha256Hex(salt + code), Duration.ofMinutes(5));
+        redis.delete("vane:sms:code:attempts:" + scene + ":" + hash);
+    }
+
+    private static String sha256Hex(String value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     @Test
@@ -354,7 +490,7 @@ class VaneIntegrationTest {
         String token = accessToken();
         HttpResponse<String> list = get("/api/v1/admin/configs", token);
         assertThat(list.statusCode()).isEqualTo(200);
-        assertThat(JSON.readTree(list.body()).size()).isEqualTo(22);
+        assertThat(JSON.readTree(list.body()).size()).isEqualTo(23);
 
         assertThat(patch("/api/v1/admin/configs/security.password.min-length",
                 Map.of("valueJson", "8"), token).statusCode()).isEqualTo(200);

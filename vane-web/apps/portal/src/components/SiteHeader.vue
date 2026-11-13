@@ -2,12 +2,14 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fetchNavs, type PublicNavNode } from '../api'
+import { portalSession } from '../session'
 import { portalLabel } from '../labels'
 import { localizeHref } from '../seo'
 import LanguageSelect from './LanguageSelect.vue'
 
 const { t, locale } = useI18n()
 const navs = ref<PublicNavNode[]>([])
+const user = portalSession.current
 
 /** 页头只渲染一级项的直达链接（含其子项），保持单行导航的可用性。 */
 const flatNavs = computed(() => navs.value.flatMap((nav) => [nav, ...(nav.children ?? [])]))
@@ -34,7 +36,15 @@ watch(locale, () => {
   void load()
 })
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  // 刷新页面后尝试用 refresh Cookie 恢复登录态；失败即视为游客
+  void portalSession.bootstrap()
+})
+
+async function signOut(): Promise<void> {
+  await portalSession.signOut()
+}
 </script>
 
 <template>
@@ -57,6 +67,13 @@ onMounted(load)
           </a>
         </template>
       </nav>
+      <div class="auth-nav">
+        <template v-if="user">
+          <span class="auth-user">{{ t('portal.auth.welcome', { username: user.username }) }}</span>
+          <button class="auth-link-button" type="button" @click="signOut">{{ t('app.logout') }}</button>
+        </template>
+        <router-link v-else class="nav-link" :to="`/${locale}/login`">{{ t('login.submit') }}</router-link>
+      </div>
       <LanguageSelect />
     </div>
   </header>

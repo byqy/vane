@@ -29,7 +29,7 @@ public class SmsVerificationService {
     private static final int MAX_ATTEMPTS = 5;
     private static final String DEFAULT_LOCALE = "zh-CN";
     private static final Set<String> SCENES = Set.of(
-            "LOGIN", "RESET_PASSWORD", "BIND_PHONE", "SENSITIVE_OPERATION");
+            "LOGIN", "RESET_PASSWORD", "REGISTER", "BIND_PHONE", "SENSITIVE_OPERATION");
 
     private final StringRedisTemplate redis;
     private final SmsPhoneValidator phones;
