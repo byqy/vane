@@ -6,6 +6,8 @@
 
 ### 变更
 
+- **E2E 冒烟接入 CI**：新增 `@playwright/test 1.65.0` 与 `vane-web/e2e/` 六个 Chromium 用例（登录、刷新免密恢复、公告 CRUD、权限可见性、i18n 切换）；`globalSetup` 等后端健康并自动完成首登强制改密，测试凭据全为假值、不读取真实账号。CI 新增 `e2e` job：Compose 起 PG/Valkey → 构建启动 jar → `pnpm e2e`，失败上传报告。两个 Vite dev server 支持 `VITE_API_TARGET` 指向隔离后端。
+- **Compose 修复**：PostgreSQL 18 要求卷挂 `/var/lib/postgresql`（原挂 `/var/lib/postgresql/data` 会被判定为旧版数据并拒绝启动）；valkey 增加可选宿主端口映射 `VALKEY_PORT`，供应用不在 Compose 内运行时连接。
 - **帮助抽屉重排版**：默认只显示简介卡与编号步骤，较长的「接入指南」与「示例配置」改为两级按需展开，代码块加复制按钮与等宽排版；修复指南文案换行被二次转义导致 6 条要点挤成一大段的问题（20 种语言），并加分条数回归断言。
 - **登录页「保持登录」**：`login` / `mfa/verify` 请求体新增 `rememberMe`（缺省 true）；`false` 时下发会话级 Cookie（`REFRESH-SESSION`，无 `Max-Age`），refresh 轮换保持会话级，登出同时清除两种 Cookie。前端新增保持登录勾选、记住上次用户名与切换账号、会话过期提示与正确的 `/admin/login` 跳转；20 种语言文案。修复本地开发漏设 `AUTH_COOKIE_SECURE=false` 导致重启后必须重新输密码的问题，并固化到 `pnpm dev:api` 与 playbook。
 - **Agent 工具随 jar 分发**：新增只读端点 `GET /api/v1/agent/tools/mcp-server` 与 `/api/v1/agent/tools/cli`（登录即可，无特殊权限码），从 jar 内分发零依赖的 MCP server 与 CLI 脚本——部署后接 Agent 无需访问代码仓库；打包内容与 `tools/` 源文件由同步测试守护。

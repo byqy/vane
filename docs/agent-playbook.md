@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.5（草案） |
+| 版本 | v0.6（草案） |
 | 状态 | 待评审 |
 | 效力 | 在本仓库动手时的操作约定：构建、验证、契约快照、自检与常见坑；与 [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md) 冲突时以那两册为准 |
 | 上游 | [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md)、[需求设计总纲](需求设计总纲.md) |
@@ -92,3 +92,17 @@ cd D:\ProgramData\Code\byqy\tby
 ## 8. 会话交接
 
 临时交接写 `.agent/handover.md`（已 gitignore，不进版本历史）；新会话读完后**删除该文件**，把仍有效的内容并回本文。长期有效的约定才进本文件。
+
+## 9. E2E 冒烟
+
+`cd vane-web && pnpm e2e`（首次先 `pnpm exec playwright install chromium`）。默认连本机 8080 后端、自动拉起 5174 的 admin dev server。完整变量与设计见 `09` §9.2。
+
+本地不想污染开发库时，用隔离实例：Compose 起独立 project（`-p vane-e2e`，`DB_PORT` / `VALKEY_PORT` 换端口）→ 带 `--vane.iam.bootstrap-admin.password=E2e@12345` 在另一个端口起 jar → `E2E_API_URL=... E2E_BASE_URL=... pnpm e2e`。`globalSetup` 会自动完成首登改密并把可用密码写进 `e2e/.runtime.json`。
+
+| 现象 | 原因与处置 |
+|---|---|
+| `docker compose up` 后 PG 反复重启、日志提示 18+ 数据目录不兼容 | 卷必须挂 `/var/lib/postgresql`，不能挂 `/var/lib/postgresql/data`（已在 `docker-compose.yml` 修正） |
+| Compose 的 valkey 容器没有宿主端口映射 | 首次创建时端口被占用会留下无映射的容器，用 `up -d --force-recreate valkey` 重建 |
+| E2E 卡在等 health | 后端未启动或 `E2E_API_URL` 指错；`globalSetup` 最多等 120 秒 |
+| 用例停在改密页 | `globalSetup` 未完成首登改密；确认引导密码与 `E2E_ADMIN_INITIAL_PASSWORD` 一致，或换全新库重跑 |
+| 新增用例找不到 `.el-menu` | Element Plus 会渲染多个子菜单，用 `.el-menu--vertical` 等唯一选择器，别用宽匹配 |

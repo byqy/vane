@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
+// E2E 会把后端指向隔离实例；本地/CI 不设置时仍走默认 8080
+const apiTarget = process.env.VITE_API_TARGET ?? 'http://127.0.0.1:8080'
+
 export default defineConfig({
   base: '/',
   plugins: [vue()],
@@ -10,15 +13,15 @@ export default defineConfig({
     port: 5175,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8080',
+        target: apiTarget,
         changeOrigin: true
       },
       '/sitemap.xml': {
-        target: 'http://127.0.0.1:8080',
+        target: apiTarget,
         changeOrigin: true
       },
       '/robots.txt': {
-        target: 'http://127.0.0.1:8080',
+        target: apiTarget,
         changeOrigin: true
       }
     }

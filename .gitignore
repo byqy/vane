@@ -31,6 +31,8 @@ data/files/
 tmp/
 playwright-report/
 test-results/
+# E2E globalSetup 产出的临时凭据（每个环境自动生成，不进版本历史）
+**/e2e/.runtime.json
 
 # 会话交接（读完即删，不进版本历史）
 .agent/

@@ -4,6 +4,9 @@ import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
+// E2E 会把后端指向隔离实例；本地/CI 不设置时仍走默认 8080
+const apiTarget = process.env.VITE_API_TARGET ?? 'http://127.0.0.1:8080'
+
 export default defineConfig({
   base: '/admin/',
   plugins: [
@@ -28,7 +31,7 @@ export default defineConfig({
     },
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8080',
+        target: apiTarget,
         changeOrigin: true
       }
     }

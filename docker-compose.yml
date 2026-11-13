@@ -11,8 +11,9 @@ services:
       POSTGRES_DB: ${DB_NAME:-vane}
       POSTGRES_USER: ${DB_USERNAME:-vane}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    # PostgreSQL 18 起改为主版本子目录布局，必须挂父目录（挂 /data 会被镜像判定为旧版数据并拒绝启动）
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-vane} -d ${DB_NAME:-vane}"]
       interval: 10s
@@ -33,6 +34,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    # 仅本机排障与 E2E 需要（应用不在 Compose 内运行时），默认只绑定回环地址
+    ports:
+      - "${VALKEY_PORT:-127.0.0.1:56379}:6379"
 
   app:
     build:
