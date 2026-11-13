@@ -57,7 +57,8 @@ public class PortalAccountService {
         verification.verify(REGISTER_SCENE, phone, code);
         String e164 = phones.normalize(phone).e164();
 
-        if (users.existsByUsernameAndDeletedAtIsNull(username)) {
+        // 注销账号保留用户名但不可被再次注册，避免同名冒用（ADR-031 评审结论 4）
+        if (count("select count(*) from iam_user where username = ?", username) > 0) {
             throw new ApiException(CommonErrors.AUTH_REGISTER_USERNAME_TAKEN);
         }
         String normalizedEmail = blankToNull(email);

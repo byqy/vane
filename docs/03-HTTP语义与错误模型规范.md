@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.34（草案） |
+| 版本 | v0.35（草案） |
 | 状态 | 待评审 |
 | 效力 | HTTP 语义、响应模型、错误码、分页与序列化的唯一详细规范；摘要见 [01 基线](01-技术栈与规范基线.md) §8 |
 | 上游 | [01 技术栈与规范基线](01-技术栈与规范基线.md)、[需求设计总纲](需求设计总纲.md) |
@@ -394,6 +394,19 @@ access 令牌只存内存，**不得**写入 `localStorage`、`sessionStorage` �
 | `AUTH.REGISTER.PHONE_TAKEN` | 409 | 手机号已占用 |
 | `AUTH.PASSWORD.RESET.FAILED` | 422 | 账号与手机号不匹配（不细分，防枚举） |
 | `SMS_CODE_INVALID` / `SMS_CODE_EXPIRED` / `SMS_CODE_ATTEMPTS_EXCEEDED` | 422 / 429 | 复用 ADR-022 既有错误码 |
+
+**个人中心接口（需登录，ADR-031 评审结论 4）**
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/v1/auth/sessions` | 本人活跃会话族列表；`current` 由本次请求携带的 refresh Cookie 反查 |
+| DELETE | `/api/v1/auth/sessions/{familyId}` | 撤销指定设备；族不属于本人或已失效时 `404`，成功 `204` |
+| POST | `/api/v1/auth/account/close` | 自助注销，请求体 `{"password":"…"}`；成功 `204` |
+
+- 会话按 `family_id` 聚合，refresh 轮换不改变族；撤销语义与 `/auth/logout` 的族撤销一致。
+- 注销校验当前密码（`422 AUTH.PASSWORD.MISMATCH`）→ 状态置 `DISABLED` 并软删除 → 清空邮箱 / 手机 / 昵称 / 偏好 → 撤销全部 refresh 族。仅门户会员可自助注销，拥有其它角色的账号返回 `403`，须由管理员在后台禁用。
+- 用户名保留但**不可被再次注册**（`409 AUTH.REGISTER.USERNAME_TAKEN`），防止同名冒用；审计日志保留原用户名以留存操作痕迹。
+- 改密、偏好、MFA 状态复用既有 `POST /auth/password`、`PATCH /auth/me/preferences`、`GET /auth/mfa/status`。
 
 登录响应体：
 

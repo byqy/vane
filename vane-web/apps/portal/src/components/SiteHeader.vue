@@ -69,7 +69,9 @@ async function signOut(): Promise<void> {
       </nav>
       <div class="auth-nav">
         <template v-if="user">
-          <span class="auth-user">{{ t('portal.auth.welcome', { username: user.username }) }}</span>
+          <router-link class="auth-user" :to="`/${locale}/account`">
+            {{ t('portal.auth.welcome', { username: user.username }) }}
+          </router-link>
           <button class="auth-link-button" type="button" @click="signOut">{{ t('app.logout') }}</button>
         </template>
         <router-link v-else class="nav-link" :to="`/${locale}/login`">{{ t('login.submit') }}</router-link>

@@ -144,6 +144,7 @@ export interface SessionUser {
   mustChangePassword: boolean
   roles: string[]
   locale: string | null
+  timezone?: string | null
 }
 
 export interface RegisterPayload {
@@ -188,6 +189,58 @@ export async function logout(): Promise<void> {
   } finally {
     tokenStore.set(null)
   }
+}
+
+// ---------- 个人中心（ADR-031 评审结论 4、PTL-05/06） ----------
+
+/** 一次登录对应一个会话族；refresh 轮换不会改变 familyId。 */
+export interface AccountSession {
+  familyId: string
+  clientType: string
+  deviceId: string | null
+  userAgent: string | null
+  ip: string | null
+  issuedAt: string
+  expiresAt: string
+  current: boolean
+}
+
+export interface AccountPreferences {
+  locale: string
+  timezone: string
+}
+
+/** 重新读取当前用户资料（偏好保存后刷新页头与资料卡）。 */
+export async function fetchMe(): Promise<SessionUser> {
+  const { data } = await http.get<SessionUser>('/auth/me')
+  return data
+}
+
+export async function fetchSessions(): Promise<AccountSession[]> {
+  const { data } = await http.get<AccountSession[]>('/auth/sessions')
+  return data
+}
+
+export async function revokeSession(familyId: string): Promise<void> {
+  await http.delete(`/auth/sessions/${familyId}`)
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  await http.post('/auth/password', { currentPassword, newPassword })
+}
+
+export async function savePreferences(preferences: AccountPreferences): Promise<void> {
+  await http.patch('/auth/me/preferences', preferences)
+}
+
+export async function fetchMfaStatus(): Promise<boolean> {
+  const { data } = await http.get<{ enabled: boolean }>('/auth/mfa/status')
+  return data.enabled
+}
+
+/** 注销后服务端已撤销全部会话，调用方随后清理本地登录态。 */
+export async function closeAccount(password: string): Promise<void> {
+  await http.post('/auth/account/close', { password })
 }
 
 /** 刷新页面后靠 refresh Cookie 静默恢复会话；失败视为游客，不报错。 */

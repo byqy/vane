@@ -389,3 +389,137 @@ video {
   font-size: var(--vane-font-size-sm);
   cursor: pointer;
 }
+
+.auth-user {
+  text-decoration: none;
+}
+
+.auth-user:hover {
+  color: var(--vane-color-brand);
+}
+
+/* ---------- 个人中心（ADR-031 评审结论 4） ---------- */
+
+.account-page {
+  padding-block: var(--vane-space-3xl);
+}
+
+.account-loading {
+  color: var(--vane-color-text-subtle);
+}
+
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--vane-space-lg);
+  align-items: start;
+}
+
+.account-panel {
+  background: var(--vane-color-surface);
+  border: 1px solid var(--vane-color-border);
+  border-radius: var(--vane-radius-lg);
+  box-shadow: var(--vane-shadow-card);
+  padding: var(--vane-space-lg);
+}
+
+.account-panel--wide {
+  grid-column: 1 / -1;
+}
+
+.account-panel--danger {
+  border-color: var(--vane-color-danger);
+}
+
+.account-panel h2 {
+  font-size: var(--vane-font-size-lg);
+  margin-bottom: var(--vane-space-md);
+}
+
+.account-hint {
+  font-size: var(--vane-font-size-sm);
+  color: var(--vane-color-text-secondary);
+  margin-bottom: var(--vane-space-md);
+}
+
+.account-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--vane-space-sm);
+  padding-block: var(--vane-space-xs);
+  border-bottom: 1px solid var(--vane-color-border);
+  font-size: var(--vane-font-size-sm);
+}
+
+.account-facts dt {
+  color: var(--vane-color-text-secondary);
+}
+
+.account-facts dd {
+  margin: 0;
+  word-break: break-all;
+}
+
+.session-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.session-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vane-space-md);
+  padding-block: var(--vane-space-sm);
+  border-top: 1px solid var(--vane-color-border);
+}
+
+.session-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--vane-font-size-sm);
+}
+
+.session-meta strong {
+  font-weight: var(--vane-font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.session-meta small {
+  color: var(--vane-color-text-subtle);
+}
+
+.session-badge {
+  align-self: flex-start;
+  color: var(--vane-color-success);
+  font-size: var(--vane-font-size-sm);
+}
+
+.session-revoke {
+  width: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.account-warning {
+  font-size: var(--vane-font-size-sm);
+  color: var(--vane-color-danger);
+  margin-bottom: var(--vane-space-md);
+}
+
+.auth-button--danger {
+  background: var(--vane-color-danger);
+}
+
+.close-form {
+  max-width: 460px;
+}
+
+@media (max-width: 720px) {
+  .account-grid {
+    grid-template-columns: 1fr;
+  }
+}

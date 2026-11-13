@@ -199,6 +199,84 @@ class VaneIntegrationTest {
                 .contains("__Host-REFRESH-SESSION=").doesNotContain("Max-Age");
     }
 
+    // ---------- 个人中心：会话设备与账号注销（ADR-031 评审结论 4） ----------
+
+    @Test
+    void accountSessionsListAndRevokeOwnDevice() throws Exception {
+        String token = accessToken();
+        HttpResponse<String> list = get("/api/v1/auth/sessions", token);
+        assertThat(list.statusCode()).withFailMessage("body: %s", list.body()).isEqualTo(200);
+        JsonNode sessions = JSON.readTree(list.body());
+        assertThat(sessions.isArray()).isTrue();
+        assertThat(sessions.size()).isGreaterThanOrEqualTo(1);
+        String familyId = sessions.get(0).path("familyId").asString();
+        assertThat(familyId).isNotBlank();
+
+        HttpResponse<String> revoked = delete("/api/v1/auth/sessions/" + familyId, token);
+        assertThat(revoked.statusCode()).withFailMessage("body: %s", revoked.body()).isEqualTo(204);
+        JsonNode after = JSON.readTree(get("/api/v1/auth/sessions", token).body());
+        for (JsonNode session : after) {
+            assertThat(session.path("familyId").asString()).isNotEqualTo(familyId);
+        }
+        Integer active = jdbc.queryForObject(
+                "select count(*) from iam_refresh_token where family_id = ? and revoked_at is null",
+                Integer.class, UUID.fromString(familyId));
+        assertThat(active).isZero();
+    }
+
+    @Test
+    void revokeSessionRejectsUnknownFamily() throws Exception {
+        HttpResponse<String> response = delete("/api/v1/auth/sessions/" + UUID.randomUUID(), accessToken());
+        assertThat(response.statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void portalMemberCanCloseAccountAndUsernameIsNotReusable() throws Exception {
+        setRegistrationEnabled(true);
+        String username = "close-" + UUID.randomUUID();
+        String rawPhone = "13800138004";
+        String e164 = phones.normalize(rawPhone).e164();
+        try {
+            seedSmsCode("REGISTER", e164, "222222");
+            HttpResponse<String> created = post("/api/v1/auth/register", Map.of(
+                    "username", username, "password", "Portal@123", "phone", rawPhone, "code", "222222"), null);
+            assertThat(created.statusCode()).withFailMessage("body: %s", created.body()).isEqualTo(201);
+            String token = JSON.readTree(post("/api/v1/auth/login",
+                    Map.of("username", username, "password", "Portal@123"), null).body())
+                    .path("accessToken").asString();
+
+            HttpResponse<String> wrong = post("/api/v1/auth/account/close",
+                    Map.of("password", "Wrong@123"), token);
+            assertThat(wrong.statusCode()).isEqualTo(422);
+
+            HttpResponse<String> closed = post("/api/v1/auth/account/close",
+                    Map.of("password", "Portal@123"), token);
+            assertThat(closed.statusCode()).withFailMessage("body: %s", closed.body()).isEqualTo(204);
+            assertThat(post("/api/v1/auth/login",
+                    Map.of("username", username, "password", "Portal@123"), null).statusCode()).isEqualTo(401);
+            assertThat(jdbc.queryForObject(
+                    "select status from iam_user where username = ?", String.class, username)).isEqualTo("DISABLED");
+            assertThat(jdbc.queryForObject(
+                    "select phone from iam_user where username = ?", String.class, username)).isNull();
+
+            seedSmsCode("REGISTER", e164, "333333");
+            HttpResponse<String> reused = post("/api/v1/auth/register", Map.of(
+                    "username", username, "password", "Portal@456", "phone", rawPhone, "code", "333333"), null);
+            assertThat(reused.statusCode()).isEqualTo(409);
+            assertThat(JSON.readTree(reused.body()).path("code").asString())
+                    .isEqualTo("AUTH.REGISTER.USERNAME_TAKEN");
+        } finally {
+            setRegistrationEnabled(false);
+        }
+    }
+
+    @Test
+    void adminAccountCannotSelfClose() throws Exception {
+        HttpResponse<String> response = post("/api/v1/auth/account/close",
+                Map.of("password", ADMIN_PASSWORD), accessToken());
+        assertThat(response.statusCode()).withFailMessage("body: %s", response.body()).isEqualTo(403);
+    }
+
     // ---------- 门户公开账号（ADR-031） ----------
 
     @Test

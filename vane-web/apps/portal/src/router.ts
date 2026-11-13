@@ -25,6 +25,7 @@ export const router = createRouter({
         { path: 'articles/:slug', name: 'article', component: () => import('./views/ArticleView.vue') },
         { path: 'categories/:code', name: 'category', component: () => import('./views/ArticlesView.vue') },
         // 门户账号与错误页（ADR-031、PTL-02/03）：具体路径必须排在 :slug 之前
+        { path: 'account', name: 'account', component: () => import('./views/AccountView.vue') },
         { path: 'login', name: 'login', component: () => import('./views/LoginView.vue') },
         { path: 'register', name: 'register', component: () => import('./views/RegisterView.vue') },
         { path: 'forgot-password', name: 'forgotPassword', component: () => import('./views/ForgotPasswordView.vue') },

@@ -70,9 +70,14 @@ http.interceptors.response.use(
       } catch {
         accessToken = null
         if (typeof window !== 'undefined') {
-          const admin = window.location.pathname.startsWith('/admin')
-          const loginPath = admin ? '/admin/login' : '/login'
-          const redirect = encodeURIComponent(window.location.pathname + window.location.search)
+          const pathname = window.location.pathname
+          const firstSegment = pathname.split('/')[1] ?? ''
+          // 门户 URL 形如 /{locale}/…；过期时跳回同语言的登录页，避免被路由兜底重定向
+          const portalLocale = /^[a-z]{2}(-[A-Za-z]{2})?$/.test(firstSegment) ? firstSegment : null
+          const loginPath = pathname.startsWith('/admin')
+            ? '/admin/login'
+            : portalLocale ? `/${portalLocale}/login` : '/login'
+          const redirect = encodeURIComponent(pathname + window.location.search)
           window.location.href = `${loginPath}?reason=expired&redirect=${redirect}`
         }
       }
