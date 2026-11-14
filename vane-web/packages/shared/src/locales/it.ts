@@ -632,6 +632,8 @@ const message = {
   "portal.auth.newPassword": "Nuova password",
   "portal.auth.phone": "Numero di telefono",
   "portal.auth.emailOptional": "E-mail (facoltativa)",
+  "portal.auth.optional": "facoltativo",
+  "portal.auth.required": "obbligatorio",
   "portal.auth.code": "Codice di verifica",
   "portal.auth.sendCode": "Invia codice",
   "portal.auth.registerSubmit": "Registrati",

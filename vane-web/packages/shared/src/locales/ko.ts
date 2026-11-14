@@ -632,6 +632,8 @@ const message = {
   "portal.auth.newPassword": "새 비밀번호",
   "portal.auth.phone": "전화번호",
   "portal.auth.emailOptional": "이메일(선택)",
+  "portal.auth.optional": "선택",
+  "portal.auth.required": "필수",
   "portal.auth.code": "인증 코드",
   "portal.auth.sendCode": "코드 보내기",
   "portal.auth.registerSubmit": "회원가입",

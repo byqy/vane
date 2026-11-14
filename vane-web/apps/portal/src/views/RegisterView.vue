@@ -21,7 +21,7 @@ function toMessage(e: unknown): string {
 }
 
 async function sendCode(): Promise<void> {
-  if (sending.value || !form.phone) {
+  if (sending.value || !form.phone.trim()) {
     return
   }
   sending.value = true
@@ -46,8 +46,8 @@ async function submit(): Promise<void> {
     await register({
       username: form.username,
       password: form.password,
-      phone: form.phone,
-      code: form.code,
+      phone: form.phone.trim() || undefined,
+      code: form.code.trim() || undefined,
       email: form.email || undefined,
       locale: locale.value
     })
@@ -64,11 +64,15 @@ async function submit(): Promise<void> {
   <AuthCard :title="t('portal.auth.registerTitle')" :error="error" :success="success">
     <form @submit.prevent="submit">
       <div class="auth-field">
-        <label for="reg-user">{{ t('login.username') }}</label>
+        <label for="reg-user">
+          {{ t('login.username') }}<span class="auth-required" role="img" :aria-label="t('portal.auth.required')">*</span>
+        </label>
         <input id="reg-user" v-model="form.username" class="auth-input" autocomplete="username" required />
       </div>
       <div class="auth-field">
-        <label for="reg-pass">{{ t('login.password') }}</label>
+        <label for="reg-pass">
+          {{ t('login.password') }}<span class="auth-required" role="img" :aria-label="t('portal.auth.required')">*</span>
+        </label>
         <input
           id="reg-pass"
           v-model="form.password"
@@ -79,14 +83,29 @@ async function submit(): Promise<void> {
         />
       </div>
       <div class="auth-field">
-        <label for="reg-phone">{{ t('portal.auth.phone') }}</label>
-        <input id="reg-phone" v-model="form.phone" class="auth-input" type="tel" autocomplete="tel" required />
+        <label for="reg-phone">
+          {{ t('portal.auth.phone') }}<span class="auth-optional">（{{ t('portal.auth.optional') }}）</span>
+        </label>
+        <input id="reg-phone" v-model="form.phone" class="auth-input" type="tel" autocomplete="tel" />
       </div>
       <div class="auth-field">
-        <label for="reg-code">{{ t('portal.auth.code') }}</label>
+        <label for="reg-code">
+          {{ t('portal.auth.code') }}<span class="auth-optional">（{{ t('portal.auth.optional') }}）</span>
+        </label>
         <div class="auth-row">
-          <input id="reg-code" v-model="form.code" class="auth-input" inputmode="numeric" required />
-          <button class="auth-button auth-button--secondary" type="button" :disabled="sending" @click="sendCode">
+          <input
+            id="reg-code"
+            v-model="form.code"
+            class="auth-input"
+            inputmode="numeric"
+            :disabled="!form.phone.trim()"
+          />
+          <button
+            class="auth-button auth-button--secondary"
+            type="button"
+            :disabled="sending || !form.phone.trim()"
+            @click="sendCode"
+          >
             {{ t('portal.auth.sendCode') }}
           </button>
         </div>

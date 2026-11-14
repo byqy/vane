@@ -380,7 +380,7 @@ access 令牌只存内存，**不得**写入 `localStorage`、`sessionStorage` �
 | POST | `/api/v1/auth/password/reset` | 短信验证码重置密码，成功 `204`；账号不存在 / 手机号不匹配统一返回 `422`，防枚举 |
 | POST | `/api/v1/auth/sms-code/send` | 发送验证码，`scene` 可取 `REGISTER`、`RESET_PASSWORD`（ADR-022 §18.3） |
 
-- 注册请求体 `{"username":"…","password":"…","phone":"…","code":"…","email":"…?","locale":"…?"}`；用户名 / 邮箱 / 手机号唯一性冲突返回 `409`，密码不满足 `security.password.min-length` 返回 `422`，验证码无效 / 过期沿用 `SMS_CODE_*` 错误码。
+- 注册请求体 `{"username":"…","password":"…","phone":"…?","code":"…?","email":"…?","locale":"…?"}`；只有用户名 / 密码必填（ADR-032）。手机号与验证码选填：**填了手机号就必须带有效验证码**（缺失返回 `422 SMS.CODE.INVALID`），未填则跳过短信验证、手机号存 `NULL`，此时这类账号无法使用短信找回密码，需由管理员重置。用户名 / 邮箱 / 手机号唯一性冲突返回 `409`，密码不满足 `security.password.min-length` 返回 `422`，验证码无效 / 过期沿用 `SMS_CODE_*` 错误码。
 - 重置请求体 `{"username":"…","phone":"…","code":"…","newPassword":"…"}`；成功后撤销该用户全部 refresh 令牌族。
 - 注册用户绑定内置角色 `PORTAL_MEMBER`（零权限码）与部门 `PORTAL`，因此 `/auth/me` 的菜单为空，无法进入后台功能。
 

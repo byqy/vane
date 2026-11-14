@@ -632,6 +632,8 @@ const message = {
   "portal.auth.newPassword": "Nouveau mot de passe",
   "portal.auth.phone": "Numéro de téléphone",
   "portal.auth.emailOptional": "E-mail (facultatif)",
+  "portal.auth.optional": "facultatif",
+  "portal.auth.required": "obligatoire",
   "portal.auth.code": "Code de vérification",
   "portal.auth.sendCode": "Envoyer le code",
   "portal.auth.registerSubmit": "S’inscrire",

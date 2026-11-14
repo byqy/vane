@@ -270,6 +270,19 @@ video {
   color: var(--vane-color-text-secondary);
 }
 
+.auth-required {
+  margin-left: 2px;
+  color: var(--vane-color-danger);
+  font-weight: 700;
+}
+
+.auth-optional {
+  margin-left: var(--vane-space-xs);
+  color: var(--vane-color-text-secondary);
+  font-size: var(--vane-font-size-xs);
+  font-weight: 400;
+}
+
 .auth-input {
   width: 100%;
   box-sizing: border-box;
@@ -284,6 +297,11 @@ video {
 .auth-input:focus {
   outline: none;
   border-color: var(--vane-color-brand);
+}
+
+.auth-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .auth-row {

@@ -632,6 +632,8 @@ const message = {
   "portal.auth.newPassword": "Новий пароль",
   "portal.auth.phone": "Номер телефону",
   "portal.auth.emailOptional": "Ел. пошта (необов’язково)",
+  "portal.auth.optional": "необов’язково",
+  "portal.auth.required": "обов’язково",
   "portal.auth.code": "Код підтвердження",
   "portal.auth.sendCode": "Надіслати код",
   "portal.auth.registerSubmit": "Зареєструватися",

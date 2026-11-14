@@ -99,6 +99,41 @@ describe('门户账号页面', () => {
     expect(mocks.push).toHaveBeenCalledWith('/zh-CN/login')
   })
 
+  it('注册页标注必填字段，并允许手机号与验证码留空提交', async () => {
+    const wrapper = mountView(RegisterView)
+    const required = wrapper.findAll('.auth-required')
+    expect(required).toHaveLength(2)
+    expect(required[0].attributes('aria-label')).toBe('必填')
+    expect(wrapper.findAll('.auth-optional')).toHaveLength(2)
+    expect((wrapper.find('#reg-user').element as HTMLInputElement).required).toBe(true)
+    expect((wrapper.find('#reg-pass').element as HTMLInputElement).required).toBe(true)
+    expect((wrapper.find('#reg-phone').element as HTMLInputElement).required).toBe(false)
+    expect((wrapper.find('#reg-code').element as HTMLInputElement).disabled).toBe(true)
+    expect(wrapper.findAll('button')[0].attributes('disabled')).toBeDefined()
+
+    await wrapper.find('#reg-user').setValue('carol')
+    await wrapper.find('#reg-pass').setValue('Portal@123')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(mocks.register).toHaveBeenCalledWith({
+      username: 'carol',
+      password: 'Portal@123',
+      phone: undefined,
+      code: undefined,
+      email: undefined,
+      locale: 'zh-CN'
+    })
+    expect(mocks.push).toHaveBeenCalledWith('/zh-CN/login')
+  })
+
+  it('填写手机号后验证码输入与发送按钮启用', async () => {
+    const wrapper = mountView(RegisterView)
+    await wrapper.find('#reg-phone').setValue('13800138000')
+    expect((wrapper.find('#reg-code').element as HTMLInputElement).disabled).toBe(false)
+    expect(wrapper.findAll('button')[0].attributes('disabled')).toBeUndefined()
+  })
+
   it('找回密码页提交重置请求', async () => {
     const wrapper = mountView(ForgotPasswordView)
     await wrapper.find('#forgot-user').setValue('bob')

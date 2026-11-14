@@ -632,6 +632,8 @@ const message = {
   "portal.auth.newPassword": "كلمة مرور جديدة",
   "portal.auth.phone": "رقم الهاتف",
   "portal.auth.emailOptional": "البريد الإلكتروني (اختياري)",
+  "portal.auth.optional": "اختياري",
+  "portal.auth.required": "مطلوب",
   "portal.auth.code": "رمز التحقق",
   "portal.auth.sendCode": "إرسال الرمز",
   "portal.auth.registerSubmit": "إنشاء حساب",

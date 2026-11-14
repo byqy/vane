@@ -38,10 +38,14 @@ public class PortalAccountController {
         accounts.resetPassword(request.username(), request.phone(), request.code(), request.newPassword());
     }
 
+    /**
+     * 手机号与验证码为选填：未填手机号时跳过短信验证；填写手机号则必须提供有效验证码。
+     * 找回密码仍要求手机号 + 验证码（无手机号账号不能自助找回，见 ADR-032）。
+     */
     public record RegisterRequest(@NotBlank String username,
                                   @NotBlank String password,
-                                  @NotBlank String phone,
-                                  @NotBlank String code,
+                                  String phone,
+                                  String code,
                                   String email,
                                   String locale) {
     }

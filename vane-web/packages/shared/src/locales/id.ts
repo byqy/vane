@@ -632,6 +632,8 @@ const message = {
   "portal.auth.newPassword": "Kata sandi baru",
   "portal.auth.phone": "Nomor telepon",
   "portal.auth.emailOptional": "Email (opsional)",
+  "portal.auth.optional": "opsional",
+  "portal.auth.required": "wajib",
   "portal.auth.code": "Kode verifikasi",
   "portal.auth.sendCode": "Kirim kode",
   "portal.auth.registerSubmit": "Daftar",

@@ -21,7 +21,9 @@ import xyz.byqy.vane.system.application.SysConfigService;
  *
  * <p>与后台账号共用 {@code iam_user}，但注册用户只绑定 PORTAL_MEMBER 角色（零权限码）
  * 与 PORTAL 部门；注册默认关闭，由系统参数 {@code portal.register.enabled} 控制。
- * 找回密码对「账号不存在」与「手机号不匹配」返回同一错误码，避免账号枚举。</p>
+ * 手机号与邮箱均为选填：填写手机号时仍须短信验证码，未填写则跳过验证且手机号存 NULL
+ * （ADR-032）；这类账号无法使用短信找回密码。找回密码对「账号不存在」与「手机号不匹配」
+ * 返回同一错误码，避免账号枚举。</p>
  */
 @Service
 public class PortalAccountService {
@@ -53,9 +55,14 @@ public class PortalAccountService {
         requireRegistrationEnabled();
         checkPasswordPolicy(password);
 
-        // 先消耗验证码：校验成功即删除，避免同一验证码被重复注册/跨场景使用
-        verification.verify(REGISTER_SCENE, phone, code);
-        String e164 = phones.normalize(phone).e164();
+        // 手机号选填：填写时才消耗验证码并校验格式/唯一性；未填写则 phone 存 NULL，
+        // code 一并忽略（前端在手机号为空时禁用验证码输入）。
+        String e164 = null;
+        if (hasText(phone)) {
+            // 先消耗验证码：校验成功即删除，避免同一验证码被重复注册/跨场景使用
+            verification.verify(REGISTER_SCENE, phone, code);
+            e164 = phones.normalize(phone).e164();
+        }
 
         // 注销账号保留用户名但不可被再次注册，避免同名冒用（ADR-031 评审结论 4）
         if (count("select count(*) from iam_user where username = ?", username) > 0) {
@@ -66,7 +73,7 @@ public class PortalAccountService {
                 normalizedEmail) > 0) {
             throw new ApiException(CommonErrors.AUTH_REGISTER_EMAIL_TAKEN);
         }
-        if (count("select count(*) from iam_user where phone = ? and deleted_at is null", e164) > 0) {
+        if (e164 != null && count("select count(*) from iam_user where phone = ? and deleted_at is null", e164) > 0) {
             throw new ApiException(CommonErrors.AUTH_REGISTER_PHONE_TAKEN);
         }
 
@@ -135,6 +142,10 @@ public class PortalAccountService {
             throw new ApiException(CommonErrors.AUTH_REGISTER_DISABLED);
         }
         return ids.get(0);
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     private static String blankToNull(String value) {

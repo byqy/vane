@@ -632,6 +632,8 @@ const message = {
   "portal.auth.newPassword": "新密碼",
   "portal.auth.phone": "手機號碼",
   "portal.auth.emailOptional": "電子郵件（選填）",
+  "portal.auth.optional": "選填",
+  "portal.auth.required": "必填",
   "portal.auth.code": "驗證碼",
   "portal.auth.sendCode": "取得驗證碼",
   "portal.auth.registerSubmit": "註冊",

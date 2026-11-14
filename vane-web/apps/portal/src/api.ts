@@ -150,8 +150,9 @@ export interface SessionUser {
 export interface RegisterPayload {
   username: string
   password: string
-  phone: string
-  code: string
+  /** 手机号与验证码为选填；填了手机号就必须带验证码（后端校验）。 */
+  phone?: string
+  code?: string
   email?: string
   locale?: string
 }

@@ -632,6 +632,8 @@ const message = {
   "portal.auth.newPassword": "नया पासवर्ड",
   "portal.auth.phone": "फ़ोन नंबर",
   "portal.auth.emailOptional": "ईमेल (वैकल्पिक)",
+  "portal.auth.optional": "वैकल्पिक",
+  "portal.auth.required": "आवश्यक",
   "portal.auth.code": "सत्यापन कोड",
   "portal.auth.sendCode": "कोड भेजें",
   "portal.auth.registerSubmit": "पंजीकरण करें",

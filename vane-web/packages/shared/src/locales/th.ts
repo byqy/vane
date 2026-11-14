@@ -632,6 +632,8 @@ const message = {
   "portal.auth.newPassword": "รหัสผ่านใหม่",
   "portal.auth.phone": "หมายเลขโทรศัพท์",
   "portal.auth.emailOptional": "อีเมล (ไม่บังคับ)",
+  "portal.auth.optional": "ไม่บังคับ",
+  "portal.auth.required": "จำเป็น",
   "portal.auth.code": "รหัสยืนยัน",
   "portal.auth.sendCode": "ส่งรหัส",
   "portal.auth.registerSubmit": "ลงทะเบียน",

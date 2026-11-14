@@ -632,6 +632,8 @@ const message = {
   "portal.auth.newPassword": "Yeni parola",
   "portal.auth.phone": "Telefon numarası",
   "portal.auth.emailOptional": "E-posta (isteğe bağlı)",
+  "portal.auth.optional": "isteğe bağlı",
+  "portal.auth.required": "zorunlu",
   "portal.auth.code": "Doğrulama kodu",
   "portal.auth.sendCode": "Kod gönder",
   "portal.auth.registerSubmit": "Kayıt ol",

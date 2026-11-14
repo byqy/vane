@@ -632,6 +632,8 @@ const message = {
   "portal.auth.newPassword": "新しいパスワード",
   "portal.auth.phone": "電話番号",
   "portal.auth.emailOptional": "メールアドレス（任意）",
+  "portal.auth.optional": "任意",
+  "portal.auth.required": "必須",
   "portal.auth.code": "認証コード",
   "portal.auth.sendCode": "コードを送信",
   "portal.auth.registerSubmit": "登録",

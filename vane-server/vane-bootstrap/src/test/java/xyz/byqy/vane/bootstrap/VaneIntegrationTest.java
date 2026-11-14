@@ -343,6 +343,47 @@ class VaneIntegrationTest {
     }
 
     @Test
+    void portalRegistrationAllowsOmittingPhoneAndEmail() throws Exception {
+        setRegistrationEnabled(true);
+        String username = "portal-" + UUID.randomUUID();
+        try {
+            HttpResponse<String> created = post("/api/v1/auth/register", Map.of(
+                    "username", username, "password", "Portal@123"), null);
+            assertThat(created.statusCode()).withFailMessage("body: %s", created.body()).isEqualTo(201);
+            assertThat(jdbc.queryForObject(
+                    "select phone from iam_user where username = ?", String.class, username)).isNull();
+            assertThat(jdbc.queryForObject(
+                    "select email from iam_user where username = ?", String.class, username)).isNull();
+            Integer roles = jdbc.queryForObject("""
+                    select count(*) from iam_user_role ur
+                      join iam_role r on r.id = ur.role_id
+                      join iam_user u on u.id = ur.user_id
+                     where u.username = ? and r.code = 'PORTAL_MEMBER'
+                    """, Integer.class, username);
+            assertThat(roles).isEqualTo(1);
+            assertThat(post("/api/v1/auth/login",
+                    Map.of("username", username, "password", "Portal@123"), null).statusCode()).isEqualTo(200);
+        } finally {
+            setRegistrationEnabled(false);
+        }
+    }
+
+    @Test
+    void portalRegistrationStillRequiresCodeWhenPhoneProvided() throws Exception {
+        setRegistrationEnabled(true);
+        try {
+            HttpResponse<String> response = post("/api/v1/auth/register", Map.of(
+                    "username", "portal-" + UUID.randomUUID(), "password", "Portal@123",
+                    "phone", "13800138000"), null);
+            assertThat(response.statusCode()).withFailMessage("body: %s", response.body()).isEqualTo(422);
+            assertThat(JSON.readTree(response.body()).path("code").asString())
+                    .isEqualTo("SMS.CODE.INVALID");
+        } finally {
+            setRegistrationEnabled(false);
+        }
+    }
+
+    @Test
     void passwordResetWithSmsCodeRotatesCredential() throws Exception {
         String adminToken = accessToken();
         String deptId = JSON.readTree(get("/api/v1/auth/me", adminToken).body()).path("deptId").asString();

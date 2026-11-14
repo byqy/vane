@@ -632,6 +632,8 @@ const message = {
   "portal.auth.newPassword": "Mật khẩu mới",
   "portal.auth.phone": "Số điện thoại",
   "portal.auth.emailOptional": "Email (tùy chọn)",
+  "portal.auth.optional": "tùy chọn",
+  "portal.auth.required": "bắt buộc",
   "portal.auth.code": "Mã xác minh",
   "portal.auth.sendCode": "Gửi mã",
   "portal.auth.registerSubmit": "Đăng ký",
