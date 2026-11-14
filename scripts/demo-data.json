@@ -1,0 +1,43 @@
+{
+  "notice": {
+    "level": "INFO",
+    "pinned": false,
+    "marker": "[DEMO]",
+    "translations": [
+      {
+        "locale": "zh-CN",
+        "title": "[DEMO] 欢迎使用 vane 模板",
+        "body": "这是一条由 scripts/init-demo-data.ps1 生成的演示公告，可安全删除或重新生成。"
+      },
+      {
+        "locale": "en",
+        "title": "[DEMO] Welcome to the vane template",
+        "body": "Demo notice created by scripts/init-demo-data.ps1. Safe to delete or regenerate."
+      }
+    ]
+  },
+  "article": {
+    "slug": "demo-getting-started",
+    "translations": [
+      {
+        "locale": "zh-CN",
+        "title": "[DEMO] 快速开始",
+        "summary": "用演示数据熟悉内容维护流程",
+        "body": "<p>这是演示文章。可在后台内容管理里编辑译文、发布或下线，再到门户端查看效果。</p>"
+      },
+      {
+        "locale": "en",
+        "title": "[DEMO] Getting started",
+        "summary": "Explore the content workflow with demo data",
+        "body": "<p>Demo article. Edit translations, publish or unpublish it in the admin console, then check the portal.</p>"
+      }
+    ]
+  },
+  "member": {
+    "username": "demo-member",
+    "password": "Demo@12345",
+    "nickname": "演示会员",
+    "roleCode": "PORTAL_MEMBER",
+    "deptCode": "PORTAL"
+  }
+}

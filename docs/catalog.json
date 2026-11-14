@@ -9,7 +9,7 @@
                 "查阅决策点",
                 "核对里程碑"
             ],
-            "version": "v0.81（草案）",
+            "version": "v0.82（草案）",
             "status": "待评审",
             "dependsOn": [],
             "anchor": "docs/需求设计总纲.md"
@@ -38,7 +38,7 @@
                 "查角色与权限",
                 "确认优先级"
             ],
-            "version": "v0.19（草案）",
+            "version": "v0.20（草案）",
             "status": "待评审",
             "dependsOn": [
                 "总纲",
@@ -200,13 +200,31 @@
                 "排查常见坑",
                 "会话交接"
             ],
-            "version": "v0.6（草案）",
+            "version": "v0.7（草案）",
             "status": "待评审",
             "dependsOn": [
                 "01",
                 "09"
             ],
             "anchor": "docs/agent-playbook.md"
+        },
+        {
+            "id": "13",
+            "authority": "新增业务模块的照抄路径与核对清单",
+            "tasks": [
+                "新增业务模块",
+                "核对权限码与 i18n 注册点",
+                "查模块完成定义"
+            ],
+            "version": "v0.1（草案）",
+            "status": "待评审",
+            "dependsOn": [
+                "02",
+                "05",
+                "09",
+                "12"
+            ],
+            "anchor": "docs/新增业务模块清单.md"
         }
     ]
 }

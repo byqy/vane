@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.6（草案） |
+| 版本 | v0.7（草案） |
 | 状态 | 待评审 |
 | 效力 | 在本仓库动手时的操作约定：构建、验证、契约快照、自检与常见坑；与 [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md) 冲突时以那两册为准 |
 | 上游 | [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md)、[需求设计总纲](需求设计总纲.md) |
@@ -106,3 +106,29 @@ cd D:\ProgramData\Code\byqy\tby
 | E2E 卡在等 health | 后端未启动或 `E2E_API_URL` 指错；`globalSetup` 最多等 120 秒 |
 | 用例停在改密页 | `globalSetup` 未完成首登改密；确认引导密码与 `E2E_ADMIN_INITIAL_PASSWORD` 一致，或换全新库重跑 |
 | 新增用例找不到 `.el-menu` | Element Plus 会渲染多个子菜单，用 `.el-menu--vertical` 等唯一选择器，别用宽匹配 |
+
+## 10. 模板化交付（M4）
+
+新增业务模块的照抄路径与逐项核对表见 `docs/新增业务模块清单.md`（ADM-15）；需求实现状态见 `02` §6 覆盖矩阵。
+
+**演示数据初始化**（ADM-14）：`scripts/init-demo-data.ps1` 通过既有后台 API 创建演示公告、演示文章与门户会员；内容在 `scripts/demo-data.json`，脚本本体保持 ASCII 以便 PS 5.1 / 7 都能运行。
+
+```powershell
+# 只读预览（不写库），凭据来自用户目录，不进仓库
+powershell -ExecutionPolicy Bypass -File scripts\init-demo-data.ps1 -Check -Json `
+  -CredentialsFile "$env:USERPROFILE\.dsh\vane-agent-credentials.json"
+
+# 实际创建，可重复运行；已存在的条目跳过
+powershell -ExecutionPolicy Bypass -File scripts\init-demo-data.ps1 `
+  -BaseUrl http://127.0.0.1:8080 -Username admin -Password '<password>'
+```
+
+| 现象 | 原因与处置 |
+|---|---|
+| 中文内容落库变成 `????` | PS 5.1 的 `Invoke-RestMethod` 把字符串体按 ANSI 发送；脚本已改为显式发 UTF-8 bytes，改脚本时不要退回字符串体 |
+| `demo-member` 步骤 `skipped` | 登录账号缺 `system:user` 权限，属预期降级；用管理员账号重跑即可 |
+| 文章创建失败 | 需要至少一个分类（V19 种子），先确认种子已执行 |
+| 想改演示内容 | 只改 `demo-data.json`，不要改脚本；公告标题里的 `[DEMO]` 是幂等标记，去掉后重复运行会重复创建 |
+| 生产环境 | **不要运行**；`demo-data.json` 内的会员密码是演示假值，仅限本地/隔离环境 |
+
+新增模块或改了文档头部版本后，跑 `powershell -ExecutionPolicy Bypass -File scripts\gen-doc-catalog.ps1` 重生成 `docs/catalog.json`，再用 `-Check` 校验；CI 会做同一校验。

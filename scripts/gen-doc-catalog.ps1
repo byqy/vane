@@ -60,7 +60,9 @@ $catalog = @(
     @{ id = '11'; file = '11-术语表.md'; authority = '统一用语';
        tasks = @('核对术语', '新增术语'); dependsOn = @('总纲') },
     @{ id = '12'; file = 'agent-playbook.md'; authority = '在本仓库动手时的操作约定';
-       tasks = @('查构建与验证命令', '改接口后更新契约快照', '排查常见坑', '会话交接'); dependsOn = @('01', '09') }
+       tasks = @('查构建与验证命令', '改接口后更新契约快照', '排查常见坑', '会话交接'); dependsOn = @('01', '09') },
+    @{ id = '13'; file = '新增业务模块清单.md'; authority = '新增业务模块的照抄路径与核对清单';
+       tasks = @('新增业务模块', '核对权限码与 i18n 注册点', '查模块完成定义'); dependsOn = @('02', '05', '09', '12') }
 )
 
 function Get-DocMeta {
