@@ -3,6 +3,9 @@
 
 const message = {
   "fieldHelp.open": "項目の説明",
+  "field.serials.code.help": "Backend modules request numbers by this code. Use lowercase dotted names such as order.code; it cannot be changed after creation.",
+  "field.serials.pattern.help": "Supported placeholders: YYYY / YY / MM / DD for dates, seq:N for a zero-padded sequence (N between 1 and 12), and an optional check digit. Exactly one sequence placeholder is required.",
+  "field.serials.resetPeriod.help": "NONE never resets; DAY / MONTH / YEAR reset the sequence at UTC day, month or year boundaries. Changing the period does not alter the current value.",
   "field.navs.labelKey.help": "メニュー名のテキストキー（例: nav.about）。このキーは言語リソースに存在している必要があり、存在しない場合はポータルに生のキーが表示されます。",
   "field.navs.target.help": "クリック時の遷移先の相対パス（例: /、/about、/articles）。言語プレフィックスはフロント側で自動付与されるため、ドメイン名は入力しないでください。",
   "field.navs.sortNo.help": "値が小さいほど上位に表示されます。同じ階層のメニューはこの値で並び、空欄の場合は 0 になります。",

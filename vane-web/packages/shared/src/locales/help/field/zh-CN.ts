@@ -3,6 +3,9 @@
 
 const message = {
   "fieldHelp.open": "字段说明",
+  "field.serials.code.help": "业务模块按这个编码取号，建议小写点分命名（如 order.code），创建后不可修改。",
+  "field.serials.pattern.help": "支持日期占位符 YYYY / YY / MM / DD、序列占位符 seq:N（N 为 1 到 12 的补零宽度）与可选校验位 check；必须恰好一个序列占位符。",
+  "field.serials.resetPeriod.help": "NONE 不重置；DAY / MONTH / YEAR 按 UTC 跨日、月、年把序列归零。修改周期不会改变当前序列值。",
   "field.navs.labelKey.help": "菜单名称的文案 key，形如 nav.about。该 key 必须已在语言资源中存在，否则门户会直接显示原始 key。",
   "field.navs.target.help": "点击后跳转的相对路径，例如 /、/about、/articles。前台会自动补上语言前缀，不要写完整域名。",
   "field.navs.sortNo.help": "数字越小越靠前；同级菜单按该值排序，可留空（默认 0）。",

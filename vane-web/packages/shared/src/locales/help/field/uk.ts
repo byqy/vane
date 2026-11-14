@@ -3,6 +3,9 @@
 
 const message = {
   "fieldHelp.open": "Довідка про поле",
+  "field.serials.code.help": "Backend modules request numbers by this code. Use lowercase dotted names such as order.code; it cannot be changed after creation.",
+  "field.serials.pattern.help": "Supported placeholders: YYYY / YY / MM / DD for dates, seq:N for a zero-padded sequence (N between 1 and 12), and an optional check digit. Exactly one sequence placeholder is required.",
+  "field.serials.resetPeriod.help": "NONE never resets; DAY / MONTH / YEAR reset the sequence at UTC day, month or year boundaries. Changing the period does not alter the current value.",
   "field.navs.labelKey.help": "Ключ повідомлення для назви меню, наприклад nav.about. Ключ має вже існувати в мовних ресурсах, інакше портал покаже сирий ключ.",
   "field.navs.target.help": "Відносний шлях для переходу після натискання, наприклад /, /about, /articles. Front-end сам додає мовний префікс, не вказуйте повний домен.",
   "field.navs.sortNo.help": "Менше значення — вище в списку; меню одного рівня сортуються за цим значенням. Можна залишити порожнім (за замовчуванням 0).",

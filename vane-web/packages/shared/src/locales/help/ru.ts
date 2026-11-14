@@ -3,6 +3,8 @@
 
 const message = {
   "help.title": "Справка · {name}",
+  "help.serials.what": "Define number patterns and sequences used by admin pages and backend modules.",
+  "help.serials.steps": "· Create a rule with a code and a pattern; the pattern must contain exactly one sequence placeholder.\n· Preview shows the next number without consuming it; Generate increments the sequence and writes an audit entry.\n· Reset periods use UTC day / month / year boundaries; editing a pattern never resets the current sequence.\n· Deleting a rule discards its sequence; issued numbers cannot be reclaimed, so check for references first.",
   "help.what": "Для чего нужна эта страница",
   "help.steps": "Как пользоваться",
   "help.open": "Показать справку по странице",

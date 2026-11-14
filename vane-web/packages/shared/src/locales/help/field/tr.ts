@@ -3,6 +3,9 @@
 
 const message = {
   "fieldHelp.open": "Alan açıklaması",
+  "field.serials.code.help": "Backend modules request numbers by this code. Use lowercase dotted names such as order.code; it cannot be changed after creation.",
+  "field.serials.pattern.help": "Supported placeholders: YYYY / YY / MM / DD for dates, seq:N for a zero-padded sequence (N between 1 and 12), and an optional check digit. Exactly one sequence placeholder is required.",
+  "field.serials.resetPeriod.help": "NONE never resets; DAY / MONTH / YEAR reset the sequence at UTC day, month or year boundaries. Changing the period does not alter the current value.",
   "field.navs.labelKey.help": "Menü adının mesaj anahtarı, örneğin nav.about. Bu anahtar dil kaynaklarında zaten bulunmalıdır; aksi halde portal ham anahtarı gösterir.",
   "field.navs.target.help": "Tıklandığında açılacak göreli yol, örneğin /, /about, /articles. Ön yüz dil önekini kendisi ekler, tam alan adı yazmayın.",
   "field.navs.sortNo.help": "Küçük değer önce gelir; aynı düzeydeki menüler bu değere göre sıralanır. Varsayılan 0 için boş bırakılabilir.",

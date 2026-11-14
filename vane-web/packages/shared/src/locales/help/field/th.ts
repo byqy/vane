@@ -3,6 +3,9 @@
 
 const message = {
   "fieldHelp.open": "คำอธิบายฟิลด์",
+  "field.serials.code.help": "Backend modules request numbers by this code. Use lowercase dotted names such as order.code; it cannot be changed after creation.",
+  "field.serials.pattern.help": "Supported placeholders: YYYY / YY / MM / DD for dates, seq:N for a zero-padded sequence (N between 1 and 12), and an optional check digit. Exactly one sequence placeholder is required.",
+  "field.serials.resetPeriod.help": "NONE never resets; DAY / MONTH / YEAR reset the sequence at UTC day, month or year boundaries. Changing the period does not alter the current value.",
   "field.navs.labelKey.help": "คีย์ข้อความของชื่อเมนู เช่น nav.about คีย์นี้ต้องมีอยู่แล้วในทรัพยากรภาษา มิฉะนั้นพอร์ทัลจะแสดงคีย์ดิบ",
   "field.navs.target.help": "พาธสัมพัทธ์ที่ใช้เปิดเมื่อคลิก เช่น /, /about, /articles ระบบจะเติมคำนำหน้าภาษาให้เอง ไม่ต้องใส่โดเมนเต็ม",
   "field.navs.sortNo.help": "ค่าน้อยกว่าจะอยู่ก่อน เมนูระดับเดียวกันเรียงตามค่านี้ เว้นว่างได้ (ค่าเริ่มต้น 0)",

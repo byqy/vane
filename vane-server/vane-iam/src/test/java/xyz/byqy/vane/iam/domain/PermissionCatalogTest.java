@@ -10,7 +10,7 @@ class PermissionCatalogTest {
 
     @Test
     void catalogHasAllSeededPermissions() {
-        assertThat(PermissionCatalog.all()).hasSize(88);
+        assertThat(PermissionCatalog.all()).hasSize(93);
         assertThat(PermissionCatalog.menus())
                 .extracting(PermissionCatalog::getCode)
                 .contains("system", "system:user", "content:article", "ops:job", "audit:oper-log");

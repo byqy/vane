@@ -3,6 +3,9 @@
 
 const message = {
   "fieldHelp.open": "필드 설명",
+  "field.serials.code.help": "Backend modules request numbers by this code. Use lowercase dotted names such as order.code; it cannot be changed after creation.",
+  "field.serials.pattern.help": "Supported placeholders: YYYY / YY / MM / DD for dates, seq:N for a zero-padded sequence (N between 1 and 12), and an optional check digit. Exactly one sequence placeholder is required.",
+  "field.serials.resetPeriod.help": "NONE never resets; DAY / MONTH / YEAR reset the sequence at UTC day, month or year boundaries. Changing the period does not alter the current value.",
   "field.navs.labelKey.help": "메뉴 이름의 문구 key입니다(예: nav.about). 이 key는 언어 리소스에 이미 있어야 하며, 없으면 포털에 원본 key가 그대로 표시됩니다.",
   "field.navs.target.help": "클릭 시 이동할 상대 경로입니다(예: /, /about, /articles). 언어 접두사는 프런트에서 자동으로 붙으므로 전체 도메인을 쓰지 마세요.",
   "field.navs.sortNo.help": "값이 작을수록 앞에 표시됩니다. 같은 수준의 메뉴는 이 값으로 정렬되며, 비워 두면 0입니다.",

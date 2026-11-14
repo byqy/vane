@@ -3,6 +3,9 @@
 
 const message = {
   "fieldHelp.open": "Bantuan kolom",
+  "field.serials.code.help": "Backend modules request numbers by this code. Use lowercase dotted names such as order.code; it cannot be changed after creation.",
+  "field.serials.pattern.help": "Supported placeholders: YYYY / YY / MM / DD for dates, seq:N for a zero-padded sequence (N between 1 and 12), and an optional check digit. Exactly one sequence placeholder is required.",
+  "field.serials.resetPeriod.help": "NONE never resets; DAY / MONTH / YEAR reset the sequence at UTC day, month or year boundaries. Changing the period does not alter the current value.",
   "field.navs.labelKey.help": "Kunci pesan untuk nama menu, misalnya nav.about. Kunci harus sudah ada di sumber daya bahasa, jika tidak portal akan menampilkan kunci mentah.",
   "field.navs.target.help": "Jalur relatif yang dibuka saat diklik, misalnya /, /about, /articles. Antarmuka menambahkan prefiks bahasa sendiri, jangan isi domain lengkap.",
   "field.navs.sortNo.help": "Nilai lebih kecil tampil lebih dulu; menu selevel diurutkan berdasarkan nilai ini. Boleh dikosongkan (default 0).",

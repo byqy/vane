@@ -72,6 +72,6 @@ describe('页面内帮助文案', () => {
 
   it('页面标识唯一', () => {
     expect(new Set(helpPages).size).toBe(helpPages.length)
-    expect(helpPages.length).toBe(19)
+    expect(helpPages.length).toBe(20)
   })
 })

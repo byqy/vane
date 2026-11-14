@@ -10,8 +10,18 @@ import java.util.HexFormat;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.Year;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +40,7 @@ import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import xyz.byqy.vane.system.application.SerialNumberService;
 import xyz.byqy.vane.system.application.SmsPhoneValidator;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -85,6 +96,9 @@ class VaneIntegrationTest {
     @Autowired
     SmsPhoneValidator phones;
 
+    @Autowired
+    SerialNumberService serials;
+
     @LocalServerPort
     int port;
 
@@ -126,9 +140,9 @@ class VaneIntegrationTest {
     @Test
     void seedDataMatchesDocs() {
         assertThat(count("iam_role where builtin")).isEqualTo(5);
-        assertThat(xyz.byqy.vane.iam.domain.PermissionCatalog.all()).hasSize(88);
+        assertThat(xyz.byqy.vane.iam.domain.PermissionCatalog.all()).hasSize(93);
         assertThat(count("iam_role_permission ur join iam_role r on r.id = ur.role_id where r.builtin"))
-                .isEqualTo(213);
+                .isEqualTo(223);
         assertThat(count("sys_config")).isEqualTo(23);
         assertThat(count("sys_dict_type where deleted_at is null")).isEqualTo(6);
         assertThat(count("sys_message_template where channel = 'EMAIL'")).isEqualTo(2);
@@ -275,6 +289,104 @@ class VaneIntegrationTest {
         HttpResponse<String> response = post("/api/v1/auth/account/close",
                 Map.of("password", ADMIN_PASSWORD), accessToken());
         assertThat(response.statusCode()).withFailMessage("body: %s", response.body()).isEqualTo(403);
+    }
+
+    // ---------- 编号规则（ADM-07 / ADR-033） ----------
+
+    @Test
+    void serialRuleCrudPreviewAndGenerate() throws Exception {
+        String token = accessToken();
+        String code = "it.serial." + UUID.randomUUID().toString().substring(0, 8);
+        String year = String.valueOf(Year.now(ZoneOffset.UTC).getValue());
+        String base = "/api/v1/admin/serial-rules";
+
+        HttpResponse<String> created = post(base, Map.of(
+                "ruleCode", code, "pattern", "SO{YYYY}{seq:4}", "resetPeriod", "NONE"), token);
+        assertThat(created.statusCode()).withFailMessage("body: %s", created.body()).isEqualTo(201);
+
+        HttpResponse<String> duplicate = post(base, Map.of(
+                "ruleCode", code, "pattern", "SO{YYYY}{seq:4}", "resetPeriod", "NONE"), token);
+        assertThat(duplicate.statusCode()).isEqualTo(409);
+        assertThat(JSON.readTree(duplicate.body()).path("code").asString())
+                .isEqualTo("SERIAL.RULE.CODE.TAKEN");
+
+        HttpResponse<String> invalid = post(base, Map.of(
+                "ruleCode", "it.bad." + UUID.randomUUID().toString().substring(0, 8),
+                "pattern", "SO{YYYY}", "resetPeriod", "NONE"), token);
+        assertThat(invalid.statusCode()).isEqualTo(422);
+        assertThat(JSON.readTree(invalid.body()).path("code").asString())
+                .isEqualTo("SERIAL.PATTERN.INVALID");
+
+        assertThat(get(base, token).body()).contains(code);
+
+        // 预览只读，重复预览不会消耗序列
+        HttpResponse<String> preview = get(base + "/" + code + "/preview", token);
+        assertThat(JSON.readTree(preview.body()).path("value").asString()).isEqualTo("SO" + year + "0001");
+        assertThat(JSON.readTree(get(base + "/" + code + "/preview", token).body())
+                .path("value").asString()).isEqualTo("SO" + year + "0001");
+
+        HttpResponse<String> first = post(base + "/" + code + "/next", Map.of(), token);
+        assertThat(JSON.readTree(first.body()).path("value").asString()).isEqualTo("SO" + year + "0001");
+        HttpResponse<String> second = post(base + "/" + code + "/next", Map.of(), token);
+        assertThat(JSON.readTree(second.body()).path("value").asString()).isEqualTo("SO" + year + "0002");
+
+        // 改模板加校验位后，编号多一位且仍按既有序列递增
+        assertThat(patch(base + "/" + code, Map.of(
+                "pattern", "SO{YYYY}{seq:4}{check}", "resetPeriod", "NONE"), token).statusCode()).isEqualTo(204);
+        HttpResponse<String> checked = post(base + "/" + code + "/next", Map.of(), token);
+        assertThat(JSON.readTree(checked.body()).path("value").asString())
+                .startsWith("SO" + year + "0003").hasSize(11);
+
+        assertThat(delete(base + "/" + code, token).statusCode()).isEqualTo(204);
+        HttpResponse<String> missing = get(base + "/" + code + "/preview", token);
+        assertThat(missing.statusCode()).isEqualTo(404);
+        assertThat(JSON.readTree(missing.body()).path("code").asString())
+                .isEqualTo("SERIAL.RULE.NOT.FOUND");
+    }
+
+    @Test
+    void serialRuleNextIsConcurrentSafeAndResetsByPeriod() throws Exception {
+        String code = "it.parallel." + UUID.randomUUID().toString().substring(0, 8);
+        assertThat(post("/api/v1/admin/serial-rules", Map.of(
+                "ruleCode", code, "pattern", "C{YYYY}{seq:6}", "resetPeriod", "DAY"), accessToken())
+                .statusCode()).isEqualTo(201);
+        try {
+            ExecutorService pool = Executors.newFixedThreadPool(8);
+            List<Future<String>> futures = new ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                futures.add(pool.submit(() -> serials.next(code)));
+            }
+            pool.shutdown();
+            Set<String> values = new HashSet<>();
+            for (Future<String> future : futures) {
+                values.add(future.get(30, TimeUnit.SECONDS));
+            }
+            assertThat(values).hasSize(20);
+
+            // 跨过重置周期后序列回到 1
+            jdbc.update("update sys_serial_rule set last_reset_at = now() - interval '2 days' where rule_code = ?",
+                    code);
+            assertThat(serials.next(code)).endsWith("000001");
+        } finally {
+            serials.delete(code, null);
+        }
+    }
+
+    @Test
+    void serialRuleEndpointsRequirePermission() throws Exception {
+        String adminToken = accessToken();
+        String deptId = JSON.readTree(get("/api/v1/auth/me", adminToken).body()).path("deptId").asString();
+        String username = "it-serial-norole-" + UUID.randomUUID();
+        assertThat(post("/api/v1/admin/users", Map.of(
+                "username", username, "password", ADMIN_PASSWORD, "deptId", deptId), adminToken)
+                .statusCode()).isEqualTo(201);
+        String viewer = JSON.readTree(post("/api/v1/auth/login",
+                Map.of("username", username, "password", ADMIN_PASSWORD), null).body())
+                .path("accessToken").asString();
+
+        assertThat(get("/api/v1/admin/serial-rules", viewer).statusCode()).isEqualTo(403);
+        assertThat(post("/api/v1/admin/serial-rules/page.code/next", Map.of(), viewer).statusCode())
+                .isEqualTo(403);
     }
 
     // ---------- 门户公开账号（ADR-031） ----------

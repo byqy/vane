@@ -3,6 +3,9 @@
 
 const message = {
   "fieldHelp.open": "欄位說明",
+  "field.serials.code.help": "業務模組按這個編碼取號，建議小寫點分命名（如 order.code），建立後不可修改。",
+  "field.serials.pattern.help": "支援日期佔位符 YYYY / YY / MM / DD、序號佔位符 seq:N（N 為 1 到 12 的補零寬度）與可選檢查碼 check；必須恰好一個序號佔位符。",
+  "field.serials.resetPeriod.help": "NONE 不重設；DAY / MONTH / YEAR 按 UTC 跨日、月、年把序號歸零。修改週期不會改變目前序號值。",
   "field.navs.labelKey.help": "選單名稱的文案 key，形如 nav.about。該 key 必須已在語言資源中存在，否則入口網站會直接顯示原始 key。",
   "field.navs.target.help": "點擊後跳轉的相對路徑，例如 /、/about、/articles。前台會自動補上語言前綴，不要寫完整網域。",
   "field.navs.sortNo.help": "數字越小越前面；同層選單依此值排序，可留空（預設 0）。",

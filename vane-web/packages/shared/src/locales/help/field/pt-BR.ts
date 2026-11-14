@@ -3,6 +3,9 @@
 
 const message = {
   "fieldHelp.open": "Ajuda do campo",
+  "field.serials.code.help": "Backend modules request numbers by this code. Use lowercase dotted names such as order.code; it cannot be changed after creation.",
+  "field.serials.pattern.help": "Supported placeholders: YYYY / YY / MM / DD for dates, seq:N for a zero-padded sequence (N between 1 and 12), and an optional check digit. Exactly one sequence placeholder is required.",
+  "field.serials.resetPeriod.help": "NONE never resets; DAY / MONTH / YEAR reset the sequence at UTC day, month or year boundaries. Changing the period does not alter the current value.",
   "field.navs.labelKey.help": "Chave de texto do nome do menu, como nav.about. A chave precisa existir nos recursos de idioma; caso contrário, o portal exibe a chave bruta.",
   "field.navs.target.help": "Caminho relativo aberto ao clicar, por exemplo /, /about ou /articles. O front-end adiciona o prefixo de idioma automaticamente; não informe o domínio completo.",
   "field.navs.sortNo.help": "Valores menores aparecem primeiro; os menus do mesmo nível são ordenados por esse valor. Pode ficar vazio (0 por padrão).",

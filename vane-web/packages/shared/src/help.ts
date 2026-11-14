@@ -12,6 +12,7 @@ export const helpPages = [
   'perms',
   'configs',
   'dicts',
+  'serials',
   'notices',
   'pages',
   'navs',

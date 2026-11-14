@@ -2,6 +2,9 @@
 
 const message = {
   "fieldHelp.open": "مساعدة الحقل",
+  "field.serials.code.help": "Backend modules request numbers by this code. Use lowercase dotted names such as order.code; it cannot be changed after creation.",
+  "field.serials.pattern.help": "Supported placeholders: YYYY / YY / MM / DD for dates, seq:N for a zero-padded sequence (N between 1 and 12), and an optional check digit. Exactly one sequence placeholder is required.",
+  "field.serials.resetPeriod.help": "NONE never resets; DAY / MONTH / YEAR reset the sequence at UTC day, month or year boundaries. Changing the period does not alter the current value.",
   "field.navs.labelKey.help": "مفتاح النص (key) الخاص باسم القائمة، بصيغة nav.about. يجب أن يكون هذا المفتاح موجوداً مسبقاً في موارد اللغة، وإلا ستعرض البوابة المفتاح الأصلي كما هو.",
   "field.navs.target.help": "المسار النسبي الذي يُنتقل إليه عند النقر، مثل / أو /about أو /articles. تضيف الواجهة الأمامية بادئة اللغة تلقائياً، لذا لا تكتب نطاقاً كاملاً.",
   "field.navs.sortNo.help": "كلما صغر الرقم تقدّم العنصر؛ تُرتَّب القوائم في المستوى نفسه بهذه القيمة، ويمكن تركه فارغاً (القيمة الافتراضية 0).",

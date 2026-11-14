@@ -3,6 +3,9 @@
 
 const message = {
   "fieldHelp.open": "Trợ giúp trường",
+  "field.serials.code.help": "Backend modules request numbers by this code. Use lowercase dotted names such as order.code; it cannot be changed after creation.",
+  "field.serials.pattern.help": "Supported placeholders: YYYY / YY / MM / DD for dates, seq:N for a zero-padded sequence (N between 1 and 12), and an optional check digit. Exactly one sequence placeholder is required.",
+  "field.serials.resetPeriod.help": "NONE never resets; DAY / MONTH / YEAR reset the sequence at UTC day, month or year boundaries. Changing the period does not alter the current value.",
   "field.navs.labelKey.help": "Khóa thông điệp cho tên menu, ví dụ nav.about. Khóa phải đã tồn tại trong tài nguyên ngôn ngữ, nếu không cổng sẽ hiển thị khóa thô.",
   "field.navs.target.help": "Đường dẫn tương đối để mở khi nhấp, ví dụ /, /about, /articles. Giao diện tự thêm tiền tố ngôn ngữ, không nhập tên miền đầy đủ.",
   "field.navs.sortNo.help": "Giá trị nhỏ hơn đứng trước; menu cùng cấp được sắp xếp theo giá trị này. Có thể để trống (mặc định 0).",

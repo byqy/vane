@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.35（草案） |
+| 版本 | v0.36（草案） |
 | 状态 | 待评审 |
 | 效力 | HTTP 语义、响应模型、错误码、分页与序列化的唯一详细规范；摘要见 [01 基线](01-技术栈与规范基线.md) §8 |
 | 上游 | [01 技术栈与规范基线](01-技术栈与规范基线.md)、[需求设计总纲](需求设计总纲.md) |
@@ -692,4 +692,24 @@ access 令牌只存内存，**不得**写入 `localStorage`、`sessionStorage` �
 ### 20.4 保留期
 
 发送日志默认保留 180 天，由 `mail-log-retention` 任务清理（07 §10）。
+
+## 21. 编号规则接口（ADM-07 / ADR-033）
+
+路径前缀 `/api/v1/admin/serial-rules`；列表与预览需 `system:serial`，新建 / 编辑 / 删除 / 取号分别需
+`system:serial:create` / `update` / `delete` / `generate`。删除属于 ADR-030 高危操作，服务账号需 `X-Vane-Confirm`。
+
+| 方法 | 路径 | 成功 | 说明 |
+|---|---|---|---|
+| GET | `/` | 200 | 规则列表（按 `ruleCode` 排序） |
+| POST | `/` | 201 + `Location` | 新建；`ruleCode` 唯一、`pattern` 合法 |
+| PATCH | `/{code}` | 204 | 改模板与周期，**不改** `lastValue` |
+| DELETE | `/{code}` | 204 | 硬删除，序列值一并丢弃 |
+| GET | `/{code}/preview` | 200 | 预览下一个编号，**不消耗序列** |
+| POST | `/{code}/next` | 200 | 取号并递增序列（写操作，计入审计） |
+
+- 模板语法：字面前缀 + `{YYYY}` / `{YY}` / `{MM}` / `{DD}` + 恰好一个 `{seq:N}`（N 1–12，补零）+ 可选一位 `{check}`（Luhn，须在序列之后）。示例 `PG{YYYY}{MM}{seq:4}` → `PG2026110007`；序列超过宽度不截断。
+- 周期 `NONE` / `DAY` / `MONTH` / `YEAR` 按 UTC 判断，跨周期序列回到 1；修改模板或周期不重置当前序列。
+- 取号在同一事务内 `SELECT ... FOR UPDATE` 锁规则行，跨实例不会重号；其它后端模块可直接注入 `SerialNumberService.next(String)`，无需绕 HTTP。
+- 错误码：`SERIAL.RULE.NOT.FOUND` 404、`SERIAL.RULE.CODE.TAKEN` 409、`SERIAL.PATTERN.INVALID` 422。
+- 表无软删除列，也不提供「重置序列」接口：删除会丢弃序列值，已发出的编号不可回收。
 

@@ -23,6 +23,7 @@ import FilesView from './views/FilesView.vue'
 import MailView from './views/MailView.vue'
 import PlaceholderView from './views/PlaceholderView.vue'
 import SmsView from './views/SmsView.vue'
+import SerialRulesView from './views/SerialRulesView.vue'
 
 export const router = createRouter({
   history: createWebHistory('/admin/'),
@@ -39,6 +40,7 @@ export const router = createRouter({
         { path: 'system/dept', name: 'depts', component: DeptsView },
         { path: 'system/config', name: 'configs', component: ConfigsView },
         { path: 'system/dict', name: 'dicts', component: DictsView },
+        { path: 'system/serial', name: 'serials', component: SerialRulesView },
         { path: 'audit/oper-log', name: 'operLogs', component: OperLogsView },
         { path: 'audit/login-log', name: 'loginLogs', component: LoginLogsView },
         { path: 'content/notice', name: 'notices', component: NoticesView },

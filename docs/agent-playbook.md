@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.7（草案） |
+| 版本 | v0.8（草案） |
 | 状态 | 待评审 |
 | 效力 | 在本仓库动手时的操作约定：构建、验证、契约快照、自检与常见坑；与 [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md) 冲突时以那两册为准 |
 | 上游 | [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md)、[需求设计总纲](需求设计总纲.md) |
@@ -80,6 +80,8 @@ cd D:\ProgramData\Code\byqy\tby
 | 本机请求 `127.0.0.1:8080` 返回 `502 upstream connect failed` | 会话里带着 `HTTP_PROXY`/`HTTPS_PROXY`（`WORKBUDDY_PROXY_SOURCE=system`），本机流量也被代理。清空 `HTTP_PROXY`/`HTTPS_PROXY`、设 `NO_PROXY=127.0.0.1,localhost`，或 `Invoke-RestMethod -Proxy $null` / `curl --noproxy '*'` |
 | 命令行起 jar 后监听随机端口 | 环境里已有 `SERVER__PORT`（Spring 宽松绑定到 `server.port`）。显式追加 `--server.port=8080`（命令行参数优先级最高） |
 | 命令行起 jar 报 `password authentication failed for user "vane"` | `application.yaml` 默认 `vane/vane`，本地容器是 `postgres/postgres`。起进程时传 `DB_USERNAME=postgres DB_PASSWORD=postgres` |
+| `pnpm e2e` 卡在 `Timed out waiting 120000ms from config.webServer` | 同样是本机代理污染：Playwright 探测 `webServer.url` 会把 `127.0.0.1` 也交给 `HTTP_PROXY`，`reuseExistingServer` 判定失败后尝试用 `--strictPort` 再起一个 vite 而端口已占用。跑之前清空 `HTTP_PROXY`/`HTTPS_PROXY`/`http_proxy`/`https_proxy`/`ALL_PROXY` 并设 `NO_PROXY=127.0.0.1,localhost`；清干净后探测 1 秒内完成 |
+| `pnpm e2e` 报「E2E 账号 admin 用引导密码和目标密码均无法登录」 | `e2e/global-setup.ts` 默认用全新库的引导密码 `E2e@12345`（或改密后的 `E2eAfter@12345`）。本地开发库的 `admin` 早已改过密，需换全新库 / CI，或显式设 `E2E_ADMIN_INITIAL_PASSWORD` / `E2E_ADMIN_PASSWORD`；注意 `permissions.spec` 还要求账号有 `system:user` 菜单，用受限服务账号跑会失败 |
 | 重启浏览器/后端后每次都要重新输密码 | 漏了 `AUTH_COOKIE_SECURE=false`：`application.yaml` 默认 `true`，会下发 `Secure; __Host-REFRESH`，本地 http 地址下浏览器不保存，7 天免登录失效。本地必须设为 `false`（Cookie 降级为 `REFRESH`）；生产恢复 `true`。最稳妥是直接用 `pnpm dev:api`，它已集中这些环境变量 |
 | HTML 里读到的中文变成 `副作���` 这类替换符 | 该文件曾被以非 UTF-8 写回。改动这类文件时顺带修掉，并确认写盘为 UTF-8 |
 

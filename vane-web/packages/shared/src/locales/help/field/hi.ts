@@ -2,6 +2,9 @@
 
 const message = {
   "fieldHelp.open": "फ़ील्ड सहायता",
+  "field.serials.code.help": "Backend modules request numbers by this code. Use lowercase dotted names such as order.code; it cannot be changed after creation.",
+  "field.serials.pattern.help": "Supported placeholders: YYYY / YY / MM / DD for dates, seq:N for a zero-padded sequence (N between 1 and 12), and an optional check digit. Exactly one sequence placeholder is required.",
+  "field.serials.resetPeriod.help": "NONE never resets; DAY / MONTH / YEAR reset the sequence at UTC day, month or year boundaries. Changing the period does not alter the current value.",
   "field.navs.labelKey.help": "मेनू नाम की संदेश key, जैसे nav.about. यह key भाषा संसाधनों में पहले से मौजूद होनी चाहिए, अन्यथा पोर्टल मूल key ही दिखाएगा।",
   "field.navs.target.help": "क्लिक करने पर खुलने वाला सापेक्ष पथ, जैसे /, /about, /articles. फ़्रंटएंड भाषा उपसर्ग स्वयं जोड़ता है, इसलिए पूरा डोमेन न लिखें।",
   "field.navs.sortNo.help": "संख्या जितनी छोटी होगी, क्रम उतना आगे होगा; एक ही स्तर के मेनू इसी मान से क्रमबद्ध होते हैं, खाली छोड़ सकते हैं (डिफ़ॉल्ट 0)।",

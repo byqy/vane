@@ -98,6 +98,11 @@ public enum PermissionCatalog {
     OPS_SMS_CONFIG("ops:sms:config", Type.BUTTON, "ops:sms", null, null, null, 10, true),
     OPS_SMS_LOG("ops:sms:log", Type.BUTTON, "ops:sms", null, null, null, 10, true),
     OPS_SMS_OPTOUT("ops:sms:optout", Type.BUTTON, "ops:sms", null, null, null, 10, true),
+    SYSTEM_SERIAL("system:serial", Type.MENU, "system", "/system/serial", "system/serial/index", "document", 70, true),
+    SYSTEM_SERIAL_CREATE("system:serial:create", Type.BUTTON, "system:serial", null, null, null, 10, true),
+    SYSTEM_SERIAL_UPDATE("system:serial:update", Type.BUTTON, "system:serial", null, null, null, 20, true),
+    SYSTEM_SERIAL_DELETE("system:serial:delete", Type.BUTTON, "system:serial", null, null, null, 30, true),
+    SYSTEM_SERIAL_GENERATE("system:serial:generate", Type.BUTTON, "system:serial", null, null, null, 40, true),
     OPS_SMS_SEND("ops:sms:send", Type.BUTTON, "ops:sms", null, null, null, 10, true),
     OPS_SMS_TEMPLATE("ops:sms:template", Type.BUTTON, "ops:sms", null, null, null, 10, true);
 

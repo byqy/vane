@@ -3,6 +3,8 @@
 
 const message = {
   "help.title": "도움말 · {name}",
+  "help.serials.what": "Define number patterns and sequences used by admin pages and backend modules.",
+  "help.serials.steps": "· Create a rule with a code and a pattern; the pattern must contain exactly one sequence placeholder.\n· Preview shows the next number without consuming it; Generate increments the sequence and writes an audit entry.\n· Reset periods use UTC day / month / year boundaries; editing a pattern never resets the current sequence.\n· Deleting a rule discards its sequence; issued numbers cannot be reclaimed, so check for references first.",
   "help.what": "이 페이지의 용도",
   "help.steps": "사용 방법",
   "help.open": "이 페이지의 도움말 보기",
