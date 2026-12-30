@@ -3,6 +3,7 @@ package xyz.byqy.vane.api.auth;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -10,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import xyz.byqy.vane.common.error.ApiException;
 import xyz.byqy.vane.common.error.CommonErrors;
+import xyz.byqy.vane.iam.application.AccessTokenStore;
 import xyz.byqy.vane.iam.domain.IamUser;
 import xyz.byqy.vane.iam.domain.IamUserRepository;
 import xyz.byqy.vane.system.application.SmsPhoneValidator;
@@ -37,16 +39,19 @@ public class PortalAccountService {
     private final IamUserRepository users;
     private final JdbcTemplate jdbc;
     private final PasswordEncoder encoder;
+    private final AccessTokenStore accessTokens;
 
     public PortalAccountService(SysConfigService configs, SmsVerificationService verification,
                                 SmsPhoneValidator phones, IamUserRepository users,
-                                JdbcTemplate jdbc, PasswordEncoder encoder) {
+                                JdbcTemplate jdbc, PasswordEncoder encoder,
+                                AccessTokenStore accessTokens) {
         this.configs = configs;
         this.verification = verification;
         this.phones = phones;
         this.users = users;
         this.jdbc = jdbc;
         this.encoder = encoder;
+        this.accessTokens = accessTokens;
     }
 
     @Transactional
@@ -55,16 +60,8 @@ public class PortalAccountService {
         requireRegistrationEnabled();
         checkPasswordPolicy(password);
 
-        // 手机号选填：填写时才消耗验证码并校验格式/唯一性；未填写则 phone 存 NULL，
-        // code 一并忽略（前端在手机号为空时禁用验证码输入）。
-        String e164 = null;
-        if (hasText(phone)) {
-            // 先消耗验证码：校验成功即删除，避免同一验证码被重复注册/跨场景使用
-            verification.verify(REGISTER_SCENE, phone, code);
-            e164 = phones.normalize(phone).e164();
-        }
-
-        // 注销账号保留用户名但不可被再次注册，避免同名冒用（ADR-031 评审结论 4）
+        // 先校验唯一性，再消耗验证码，避免 409 冲突白白作废有效验证码
+        String e164 = hasText(phone) ? phones.normalize(phone).e164() : null;
         if (count("select count(*) from iam_user where username = ?", username) > 0) {
             throw new ApiException(CommonErrors.AUTH_REGISTER_USERNAME_TAKEN);
         }
@@ -76,17 +73,28 @@ public class PortalAccountService {
         if (e164 != null && count("select count(*) from iam_user where phone = ? and deleted_at is null", e164) > 0) {
             throw new ApiException(CommonErrors.AUTH_REGISTER_PHONE_TAKEN);
         }
+        if (e164 != null) {
+            verification.verify(REGISTER_SCENE, phone, code);
+        }
 
         UUID roleId = requiredId("select id from iam_role where code = 'PORTAL_MEMBER' and deleted_at is null");
         UUID deptId = requiredId("select id from iam_dept where code = 'PORTAL' and deleted_at is null");
 
         IamUser user = IamUser.create(UUID.randomUUID(), username, encoder.encode(password), deptId, "ACTIVE");
-        users.saveAndFlush(user);
+        try {
+            users.saveAndFlush(user);
+        } catch (DataIntegrityViolationException ex) {
+            throw new ApiException(CommonErrors.AUTH_REGISTER_USERNAME_TAKEN);
+        }
         UUID id = user.getId();
-        jdbc.update("""
-                update iam_user set phone = ?, email = ?, locale = ?, must_change_password = false
-                 where id = ?
-                """, e164, normalizedEmail, blankToNull(locale), id);
+        try {
+            jdbc.update("""
+                    update iam_user set phone = ?, email = ?, locale = ?, must_change_password = false
+                     where id = ?
+                    """, e164, normalizedEmail, blankToNull(locale), id);
+        } catch (DataIntegrityViolationException ex) {
+            throw new ApiException(CommonErrors.AUTH_REGISTER_PHONE_TAKEN);
+        }
         jdbc.update("insert into iam_user_role (user_id, role_id) values (?, ?)", id, roleId);
         return id;
     }
@@ -112,9 +120,10 @@ public class PortalAccountService {
 
         user.changePasswordBySelf(encoder.encode(newPassword));
         users.save(user);
-        // 重置成功后旧会话全部失效，避免已泄露的 refresh 令牌继续使用
+        // 重置成功后旧会话全部失效（含在线 access 令牌），避免已泄露的令牌继续使用
         jdbc.update("update iam_refresh_token set revoked_at = now() where user_id = ? and revoked_at is null",
                 user.getId());
+        accessTokens.revokeAllForUser(user.getId());
     }
 
     private void requireRegistrationEnabled() {

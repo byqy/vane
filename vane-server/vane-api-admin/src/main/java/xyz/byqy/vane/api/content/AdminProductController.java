@@ -88,7 +88,7 @@ public class AdminProductController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).CONTENT_PRODUCT.code)")
+    @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).CONTENT_PRODUCT_CREATE.code)")
     @Audit(module = "product", action = "create")
     public ResponseEntity<ProductView> create(@Valid @RequestBody ProductRequest request,
                                               @AuthenticationPrincipal AuthenticatedUser actor) {
@@ -97,28 +97,28 @@ public class AdminProductController {
     }
 
     @PatchMapping("/{id}")
-    @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).CONTENT_PRODUCT.code)")
+    @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).CONTENT_PRODUCT_UPDATE.code)")
     @Audit(module = "product", action = "update")
     public ProductView update(@PathVariable UUID id, @Valid @RequestBody ProductRequest request) {
         return products.update(id, command(request));
     }
 
     @PostMapping("/{id}/publish")
-    @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).CONTENT_PRODUCT.code)")
+    @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).CONTENT_PRODUCT_PUBLISH.code)")
     @Audit(module = "product", action = "publish")
     public ProductView publish(@PathVariable UUID id) {
         return products.publish(id);
     }
 
     @PostMapping("/{id}/unpublish")
-    @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).CONTENT_PRODUCT.code)")
+    @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).CONTENT_PRODUCT_PUBLISH.code)")
     @Audit(module = "product", action = "unpublish")
     public ProductView unpublish(@PathVariable UUID id) {
         return products.unpublish(id);
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).CONTENT_PRODUCT.code)")
+    @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).CONTENT_PRODUCT_DELETE.code)")
     @Audit(module = "product", action = "delete")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         products.delete(id);

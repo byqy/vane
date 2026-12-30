@@ -40,8 +40,7 @@ public class SysConfigService {
     }
 
     /** 读取整型参数，缺省时返回 fallback。 */
-    @Transactional
-
+    @Transactional(readOnly = true)
     public int getInt(String key, int fallback) {
         List<Integer> values = jdbc.query("""
                 select value_json #>> '{}' as value_text from sys_config where config_key = ?
@@ -49,7 +48,13 @@ public class SysConfigService {
         return values.isEmpty() ? fallback : values.get(0);
     }
 
+    @Transactional
     public ConfigView update(String key, String valueJson, UUID actorId) {
+        try {
+            tools.jackson.databind.json.JsonMapper.builder().build().readTree(valueJson);
+        } catch (RuntimeException ex) {
+            throw new ApiException(CommonErrors.VALIDATION_INVALID);
+        }
         List<ConfigView> found = jdbc.query("""
                 select config_key, value_json::text as value_json, value_type, description, editable
                 from sys_config where config_key = ?

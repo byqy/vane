@@ -1,4 +1,4 @@
-# 数据库迁移验证脚本
+﻿# 数据库迁移验证脚本
 # 用法：在普通 PowerShell（非受限环境）中执行
 #   powershell -ExecutionPolicy Bypass -File .\db\verify.ps1
 # 作用：启动临时 PostgreSQL 18 容器，依次执行迁移脚本，校验结果，默认结束后删除容器。
@@ -12,13 +12,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $migrationDir = Join-Path $PSScriptRoot 'migration'
-$migrations = @(
-    'V1__extensions_and_common.sql',
-    'V2__iam_schema.sql',
-    'V3__sys_schema.sql',
-    'V4__cms_schema.sql',
-    'V5__seed_reference.sql'
-)
+$migrations = Get-ChildItem -Path $migrationDir -Filter 'V*__*.sql' |
+    Sort-Object { [int](($_.BaseName -split '__')[0].Substring(1)) } |
+    Select-Object -ExpandProperty Name
 
 function Write-Step($text) { Write-Host "`n== $text ==" -ForegroundColor Cyan }
 
@@ -90,7 +86,7 @@ $queries = [ordered]@{
     '模板译文'    = "select count(*) from sys_message_template_i18n;"
 }
 foreach ($k in $queries.Keys) {
-    $v = (docker exec $ContainerName psql -U postgres -d $DbName -t -c $queries[$k] 2>&1).Trim()
+    $v = ((docker exec $ContainerName psql -U postgres -d $DbName -t -c $queries[$k] 2>&1) -join '').Trim()
     Write-Host ("  {0}：{1}" -f $k, $v)
 }
 
@@ -99,8 +95,8 @@ docker exec $ContainerName psql -U postgres -d $DbName -t -c "select table_name 
     Where-Object { $_.Trim() -ne '' } | ForEach-Object { Write-Host ('  ' + $_.Trim()) }
 
 Write-Step '外键与部分唯一索引抽查'
-docker exec $ContainerName psql -U postgres -d $DbName -t -c "select count(*) from pg_constraint where contype='f';" 2>&1 |
-    ForEach-Object { Write-Host ('  外键数量：' + $_.Trim()) }
+$fkCount = ((docker exec $ContainerName psql -U postgres -d $DbName -t -c "select count(*) from pg_constraint where contype='f';" 2>&1) -join '').Trim()
+Write-Host ('  外键数量：' + $fkCount)
 docker exec $ContainerName psql -U postgres -d $DbName -t -c "select indexname from pg_indexes where schemaname='public' and indexdef like '%WHERE%' order by indexname;" 2>&1 |
     Where-Object { $_.Trim() -ne '' } | ForEach-Object { Write-Host ('  部分索引：' + $_.Trim()) }
 

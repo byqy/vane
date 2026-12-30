@@ -3,6 +3,7 @@ package xyz.byqy.vane.system.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.script.RedisScript;
 
 /** 任务锁在 Valkey 可用 / 被占用 / 不可用三种情况下的行为。 */
 class JobLocksTest {
@@ -27,15 +29,15 @@ class JobLocksTest {
         when(redis.opsForValue()).thenReturn(valueOps);
         when(valueOps.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
 
-        assertThat(JobLocks.tryAcquire(redis, "vane:test:lock:free", Duration.ofSeconds(30))).isTrue();
+        assertThat(JobLocks.tryAcquire(redis, "vane:test:lock:free", Duration.ofSeconds(30))).isPresent();
     }
 
     @Test
-    void acquireReturnsFalseWhenAnotherInstanceHoldsLock() {
+    void acquireReturnsEmptyWhenAnotherInstanceHoldsLock() {
         when(redis.opsForValue()).thenReturn(valueOps);
         when(valueOps.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(false);
 
-        assertThat(JobLocks.tryAcquire(redis, "vane:test:lock:held", Duration.ofSeconds(30))).isFalse();
+        assertThat(JobLocks.tryAcquire(redis, "vane:test:lock:held", Duration.ofSeconds(30))).isEmpty();
     }
 
     @Test
@@ -44,17 +46,17 @@ class JobLocksTest {
         when(valueOps.setIfAbsent(anyString(), anyString(), any(Duration.class)))
                 .thenThrow(new RedisConnectionFailureException("Unable to connect to Redis"));
 
-        // Valkey 不可用时不抛异常，返回 false 让任务本轮空转
-        assertThat(JobLocks.tryAcquire(redis, "vane:test:lock:down", Duration.ofSeconds(30))).isFalse();
+        assertThat(JobLocks.tryAcquire(redis, "vane:test:lock:down", Duration.ofSeconds(30))).isEmpty();
     }
 
     @Test
-    void releaseSwallowsConnectionFailure() {
-        when(redis.delete("vane:test:lock:release"))
+    @SuppressWarnings("unchecked")
+    void releaseUsesCompareAndDeleteAndSwallowsConnectionFailure() {
+        when(redis.execute(any(RedisScript.class), anyList(), anyString()))
                 .thenThrow(new RedisConnectionFailureException("Unable to connect to Redis"));
 
-        assertThatCode(() -> JobLocks.release(redis, "vane:test:lock:release"))
+        assertThatCode(() -> JobLocks.release(redis, "vane:test:lock:release", "owner-token"))
                 .doesNotThrowAnyException();
-        verify(redis).delete("vane:test:lock:release");
+        verify(redis).execute(any(RedisScript.class), anyList(), anyString());
     }
 }

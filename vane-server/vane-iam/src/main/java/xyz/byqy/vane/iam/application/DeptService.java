@@ -69,7 +69,7 @@ public class DeptService {
         if (parentId != null && depts.findByIdAndDeletedAtIsNull(parentId).isEmpty()) {
             throw new ApiException(CommonErrors.IAM_DEPT_NOT_FOUND);
         }
-        IamDept dept = IamDept.create(UUID.randomUUID(), parentId, code, name, sortNo);
+        IamDept dept = IamDept.create(xyz.byqy.vane.common.id.UuidV7.next(), parentId, code, name, sortNo);
         depts.save(dept);
         return toNode(dept);
     }
@@ -77,8 +77,16 @@ public class DeptService {
     @Transactional
     public DeptNode update(UUID id, UUID parentId, String name, String status, int sortNo) {
         IamDept dept = require(id);
-        if (id.equals(parentId)) {
-            throw new ApiException(CommonErrors.REQUEST_PRECONDITION_FAILED);
+        if (parentId != null) {
+            if (id.equals(parentId)) {
+                throw new ApiException(CommonErrors.REQUEST_PRECONDITION_FAILED);
+            }
+            if (depts.findByIdAndDeletedAtIsNull(parentId).isEmpty()) {
+                throw new ApiException(CommonErrors.IAM_DEPT_NOT_FOUND);
+            }
+            if (depts.findSubtreeIds(id).contains(parentId)) {
+                throw new ApiException(CommonErrors.VALIDATION_INVALID);
+            }
         }
         dept.update(parentId, name, status, sortNo);
         depts.save(dept);

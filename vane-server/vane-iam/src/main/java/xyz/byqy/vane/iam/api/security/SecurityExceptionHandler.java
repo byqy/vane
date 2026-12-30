@@ -34,6 +34,10 @@ public class SecurityExceptionHandler {
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ProblemDetail> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
-        return problems.build(CommonErrors.AUTH_TOKEN_MISSING, null, null, null, request);
+        var entity = problems.build(CommonErrors.AUTH_TOKEN_MISSING, null, null, null, request);
+        return ResponseEntity.status(entity.getStatusCode())
+                .headers(entity.getHeaders())
+                .header("WWW-Authenticate", "Bearer")
+                .body(entity.getBody());
     }
 }

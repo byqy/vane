@@ -59,7 +59,7 @@ class MailLogRepositoryTest {
 
     @Test
     void deleteOlderThanRemovesExpiredRows() {
-        when(jdbc.update(anyString(), eq(180))).thenReturn(2);
+        when(jdbc.update(anyString(), eq(180), eq(5000))).thenReturn(2);
 
         assertThat(repository.deleteOlderThan(180)).isEqualTo(2);
     }

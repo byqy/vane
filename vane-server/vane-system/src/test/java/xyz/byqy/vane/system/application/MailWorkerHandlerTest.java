@@ -60,7 +60,8 @@ class MailWorkerHandlerTest {
 
         verify(logs).markSent(logId, "Welcome");
         verify(mailPort, never()).send(any(), anyString(), anyString(), anyString());
-        verify(redis).delete("vane:mail:send:lock");
+        verify(redis).execute(any(org.springframework.data.redis.core.script.RedisScript.class),
+                eq(List.of("vane:mail:send:lock")), anyString());
     }
 
     @Test

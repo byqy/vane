@@ -65,9 +65,12 @@ public class MailDispatcher implements MailPort {
     }
 
     private static String from(SmtpSettings settings) {
-        return settings.fromName() == null || settings.fromName().isBlank()
-                ? settings.fromAddress()
-                : settings.fromName() + " <" + settings.fromAddress() + ">";
+        String name = settings.fromName();
+        if (name == null || name.isBlank()) {
+            return settings.fromAddress();
+        }
+        String sanitized = name.replace("\r", "").replace("\n", "").trim();
+        return sanitized + " <" + settings.fromAddress() + ">";
     }
 
     private static String mask(String address) {

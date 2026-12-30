@@ -17,7 +17,7 @@ public interface IamRoleRepository extends JpaRepository<IamRole, UUID> {
     @org.springframework.data.jpa.repository.Query(nativeQuery = true, value = """
             select exists(select 1 from iam_role r
                           join iam_user_role ur on ur.role_id = r.id
-                          where ur.user_id = :userId and r.service and r.deleted_at is null)
+                          where ur.user_id = :userId and r.service and r.status = 'ACTIVE' and r.deleted_at is null)
             """)
     boolean hasServiceRole(@org.springframework.data.repository.query.Param("userId") java.util.UUID userId);
 
@@ -41,7 +41,11 @@ public interface IamRoleRepository extends JpaRepository<IamRole, UUID> {
     @Query(value = """
             select rd.dept_id from iam_role_dept rd
             join iam_user_role ur on ur.role_id = rd.role_id
+            join iam_role r on r.id = ur.role_id
             where ur.user_id = :userId
+              and r.status = 'ACTIVE'
+              and r.deleted_at is null
+              and r.data_scope = 'CUSTOM'
             """, nativeQuery = true)
     List<UUID> findCustomDeptIdsByUserId(@Param("userId") UUID userId);
 }

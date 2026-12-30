@@ -1,18 +1,28 @@
 package xyz.byqy.vane.common.error;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -42,22 +52,32 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemDetail> handleBeanValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
-        List<FieldErrorItem> errors = ex.getBindingResult().getFieldErrors().stream()
-                .map(this::toItem)
-                .toList();
+        List<FieldErrorItem> errors = new ArrayList<>();
+        for (FieldError error : ex.getBindingResult().getFieldErrors()) {
+            errors.add(toItem(error));
+        }
+        for (ObjectError error : ex.getBindingResult().getGlobalErrors()) {
+            errors.add(new FieldErrorItem("/", CommonErrors.VALIDATION_INVALID.code()));
+        }
         return problems.build(CommonErrors.VALIDATION_FAILED, null, null, errors, request);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ProblemDetail> handleConstraint(ConstraintViolationException ex, HttpServletRequest request) {
         List<FieldErrorItem> errors = ex.getConstraintViolations().stream()
-                .map(v -> new FieldErrorItem("/" + String.valueOf(v.getPropertyPath()).replace('.', '/'), CommonErrors.VALIDATION_INVALID.code()))
+                .map(v -> new FieldErrorItem(toPointer(String.valueOf(v.getPropertyPath())),
+                        CommonErrors.VALIDATION_INVALID.code()))
                 .toList();
         return problems.build(CommonErrors.VALIDATION_FAILED, null, null, errors, request);
     }
 
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ProblemDetail> handleUnreadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
+    @ExceptionHandler({
+            HttpMessageNotReadableException.class,
+            MissingServletRequestParameterException.class,
+            MethodArgumentTypeMismatchException.class,
+            MissingRequestHeaderException.class
+    })
+    public ResponseEntity<ProblemDetail> handleBadRequest(Exception ex, HttpServletRequest request) {
         return problems.build(CommonErrors.REQUEST_MALFORMED, null, null, null, request);
     }
 
@@ -68,12 +88,31 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ProblemDetail> handleMethod(HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
-        return problems.build(CommonErrors.REQUEST_METHOD_NOT_ALLOWED, null, null, null, request);
+        ResponseEntity<ProblemDetail> base = problems.build(CommonErrors.REQUEST_METHOD_NOT_ALLOWED, null, null, null, request);
+        var supported = ex.getSupportedHttpMethods();
+        if (supported == null || supported.isEmpty()) {
+            return base;
+        }
+        String allow = supported.stream().map(Object::toString).reduce((a, b) -> a + ", " + b).orElse("");
+        return ResponseEntity.status(base.getStatusCode())
+                .headers(base.getHeaders())
+                .header(HttpHeaders.ALLOW, allow)
+                .body(base.getBody());
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ProblemDetail> handleMediaType(HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
         return problems.build(CommonErrors.REQUEST_UNSUPPORTED_MEDIA_TYPE, null, null, null, request);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+    public ResponseEntity<ProblemDetail> handleNotAcceptable(HttpMediaTypeNotAcceptableException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).build();
+    }
+
+    @ExceptionHandler({ObjectOptimisticLockingFailureException.class, DataIntegrityViolationException.class})
+    public ResponseEntity<ProblemDetail> handleConflict(Exception ex, HttpServletRequest request) {
+        return problems.build(CommonErrors.REQUEST_PRECONDITION_FAILED, null, null, null, request);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
@@ -88,7 +127,15 @@ public class ApiExceptionHandler {
     }
 
     private FieldErrorItem toItem(FieldError error) {
-        String pointer = "/" + error.getField().replace('.', '/');
-        return new FieldErrorItem(pointer, CommonErrors.VALIDATION_INVALID.code());
+        return new FieldErrorItem(toPointer(error.getField()), CommonErrors.VALIDATION_INVALID.code());
+    }
+
+    /** 将 {@code items[0].name} 转换为 RFC 6901 JSON Pointer {@code /items/0/name}。 */
+    private static String toPointer(String path) {
+        if (path == null || path.isBlank()) {
+            return "/";
+        }
+        String normalized = path.replaceAll("\\[(\\d+)]", ".$1").replace('.', '/');
+        return normalized.startsWith("/") ? normalized : "/" + normalized;
     }
 }

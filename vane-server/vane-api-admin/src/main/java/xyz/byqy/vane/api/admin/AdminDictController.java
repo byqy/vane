@@ -67,7 +67,7 @@ public class AdminDictController {
     public ResponseEntity<Void> createType(@Valid @RequestBody TypeRequest request,
                                            @AuthenticationPrincipal AuthenticatedUser actor) {
         dicts.createType(request.typeCode(), request.nameKey(), request.remark(), actor == null ? null : actor.id());
-        return ResponseEntity.status(201).build();
+        return ResponseEntity.created(java.net.URI.create("/api/v1/admin/dicts/" + request.typeCode())).build();
     }
 
     @PatchMapping("/{code}")
@@ -104,7 +104,7 @@ public class AdminDictController {
         dicts.createItem(code, request.value(), request.color(),
                 request.sortNo() == null ? 0 : request.sortNo(), toTranslations(request.translations()),
                 actor == null ? null : actor.id());
-        return ResponseEntity.status(201).build();
+        return ResponseEntity.created(java.net.URI.create("/api/v1/admin/dicts/" + code + "/items/" + request.value())).build();
     }
 
     @PatchMapping("/{code}/items/{value}")

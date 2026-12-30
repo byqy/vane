@@ -43,11 +43,19 @@ public final class CsvExporter {
         if (value == null) {
             return "";
         }
-        boolean needQuote = value.contains(",") || value.contains("\"") || value.contains("\n")
-                || value.contains("\r");
-        if (!needQuote) {
-            return value;
+        // 防护 CSV 公式注入（Excel/Calc 会执行以 = + - @ \t \r 开头的单元格）
+        String safe = value;
+        if (!safe.isEmpty()) {
+            char first = safe.charAt(0);
+            if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r') {
+                safe = "'" + safe;
+            }
         }
-        return "\"" + value.replace("\"", "\"\"") + "\"";
+        boolean needQuote = safe.contains(",") || safe.contains("\"") || safe.contains("\n")
+                || safe.contains("\r");
+        if (!needQuote) {
+            return safe;
+        }
+        return "\"" + safe.replace("\"", "\"\"") + "\"";
     }
 }

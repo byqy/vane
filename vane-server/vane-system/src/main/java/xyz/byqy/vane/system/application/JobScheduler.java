@@ -33,7 +33,7 @@ public class JobScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(JobScheduler.class);
     private static final Duration TICK = Duration.ofSeconds(10);
-    private static final ZoneId ZONE = ZoneId.systemDefault();
+    private static final ZoneId ZONE = java.time.ZoneOffset.UTC;
 
     private final SysJobRepository jobs;
     private final JobLogWriter logWriter;
@@ -85,9 +85,9 @@ public class JobScheduler {
         running.remove(jobId);
     }
 
-    /** 手动触发（与调度共用执行路径）。 */
+    /** 手动触发（异步提交到调度线程池，避免阻塞返回 202 的 HTTP 线程）。 */
     public void runNow(UUID jobId) {
-        execute(jobId);
+        scheduler.execute(() -> execute(jobId));
     }
 
     private void tick() {
@@ -95,7 +95,8 @@ public class JobScheduler {
             Instant now = Instant.now();
             for (SysJob job : jobs.findByStatusAndDeletedAtIsNull("ACTIVE")) {
                 if (job.getNextRunAt() == null || !job.getNextRunAt().isAfter(now)) {
-                    execute(job.getId());
+                    UUID id = job.getId();
+                    scheduler.execute(() -> execute(id));
                 }
             }
         } catch (RuntimeException ex) {

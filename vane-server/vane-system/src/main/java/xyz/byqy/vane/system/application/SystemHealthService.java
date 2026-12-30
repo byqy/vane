@@ -23,7 +23,13 @@ public class SystemHealthService {
     public HealthView check() {
         Map<String, String> checks = new LinkedHashMap<>();
         checks.put("database", probe(() -> jdbc.queryForObject("select 1", Integer.class)));
-        checks.put("cache", probe(() -> redis.getConnectionFactory().getConnection().ping()));
+        checks.put("cache", probe(() -> {
+            String pong = redis.execute((org.springframework.data.redis.core.RedisCallback<String>)
+                    org.springframework.data.redis.connection.RedisConnection::ping);
+            if (pong == null) {
+                throw new IllegalStateException("Redis ping returned null");
+            }
+        }));
         boolean up = checks.values().stream().allMatch("UP"::equals);
         return new HealthView(up ? "UP" : "DEGRADED", checks, Instant.now());
     }

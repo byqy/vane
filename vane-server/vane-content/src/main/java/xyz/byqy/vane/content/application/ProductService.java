@@ -165,7 +165,7 @@ public class ProductService {
 
     @Transactional
     public ProductView create(ProductCommand command, UUID actor) {
-        UUID id = UUID.randomUUID();
+        UUID id = xyz.byqy.vane.common.id.UuidV7.next();
         try {
             jdbc.update("""
                     insert into cms_product (id, code, slug, group_code, cover_file_id, video_file_id, status,
@@ -246,7 +246,8 @@ public class ProductService {
             jdbc.update("""
                     insert into cms_product_i18n (product_id, locale, name, summary, body, features, updated_at)
                     values (?, ?, ?, ?, ?, cast(? as jsonb), now())
-                    """, id, translation.locale(), translation.name(), translation.summary(), translation.body(),
+                    """, id, translation.locale(), translation.name(), translation.summary(),
+                    xyz.byqy.vane.common.security.HtmlSanitizer.sanitize(translation.body()),
                     featuresJson(translation.features()));
         }
     }
@@ -259,7 +260,7 @@ public class ProductService {
             jdbc.update("""
                     insert into cms_product_media (id, product_id, file_id, kind, sort_no, caption)
                     values (?, ?, cast(? as uuid), ?, ?, ?)
-                    """, UUID.randomUUID(), id, item.fileId(), kind(item.kind()), index, item.caption());
+                    """, xyz.byqy.vane.common.id.UuidV7.next(), id, item.fileId(), kind(item.kind()), index, item.caption());
         }
     }
 

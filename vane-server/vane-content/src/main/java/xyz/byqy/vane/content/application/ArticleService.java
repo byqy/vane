@@ -52,7 +52,7 @@ public class ArticleService {
             throw new ApiException(CommonErrors.CONTENT_SLUG_TAKEN);
         }
         requireCategory(categoryId);
-        CmsArticle article = CmsArticle.create(UUID.randomUUID(), slug, categoryId, coverFileId, authorId);
+        CmsArticle article = CmsArticle.create(xyz.byqy.vane.common.id.UuidV7.next(), slug, categoryId, coverFileId, authorId);
         articles.saveAndFlush(article);
         replaceTranslations(article.getId(), translations);
         return view(article, List.of());
@@ -140,25 +140,81 @@ public class ArticleService {
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
+        if (cursor != null && number > 0) {
+            throw new ApiException(CommonErrors.REQUEST_MALFORMED);
+        }
         Specification<CmsArticle> query = cursor == null ? spec : spec.and((root, q, cb) -> cb.or(
                 cb.lessThan(root.get("createdAt"), cursor.at()),
                 cb.and(cb.equal(root.get("createdAt"), cursor.at()), cb.lessThan(root.get("id"), cursor.id()))));
         Sort sort = Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"));
-        // 多取一条用于判断是否还有下一页（页码模式与游标模式都要有 nextAfter）
-        int offset = cursor == null ? number * size : 0;
-        Page<CmsArticle> page = articles.findAll(query, PageRequest.of(offset, size + 1, sort));
-        List<CmsArticle> content = page.getContent();
-        boolean hasMore = content.size() > size;
-        List<CmsArticle> rows = hasMore ? content.subList(0, size) : content;
+        long total = articles.count(spec);
+        List<CmsArticle> rows;
+        boolean hasMore;
+        if (cursor != null) {
+            List<CmsArticle> content = articles.findAll(query, PageRequest.of(0, size + 1, sort)).getContent();
+            hasMore = content.size() > size;
+            rows = hasMore ? content.subList(0, size) : content;
+        } else {
+            rows = articles.findAll(query, PageRequest.of(number, size, sort)).getContent();
+            hasMore = (long) (number + 1) * size < total;
+        }
         String nextAfter = hasMore && !rows.isEmpty()
                 ? xyz.byqy.vane.common.web.CursorToken.encode(rows.get(rows.size() - 1).getCreatedAt(),
                         rows.get(rows.size() - 1).getId())
                 : null;
-        List<ArticleView> items = rows.stream()
-                .map(article -> view(article, articleTags(article.getId())))
-                .toList();
-        long total = articles.count(spec);
+        List<ArticleView> items = assembleAdminViews(rows);
         return new PageResult<>(items, new PageResult.PageMeta(number, size, total, nextAfter, hasMore));
+    }
+
+    /** 供门户 sitemap 使用：已发布文章的 slug 与发布时间。 */
+    @Transactional(readOnly = true)
+    public List<PublishedLink> publishedLinks() {
+        return articles.findAllByStatusAndDeletedAtIsNullOrderByPublishedAtDesc("PUBLISHED").stream()
+                .map(a -> new PublishedLink(a.getSlug(), a.getPublishedAt()))
+                .toList();
+    }
+
+    public record PublishedLink(String slug, Instant publishedAt) {
+    }
+
+    private List<ArticleView> assembleAdminViews(List<CmsArticle> rows) {
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> ids = rows.stream().map(CmsArticle::getId).toList();
+        String placeholders = String.join(", ", ids.stream().map(id -> "?").toList());
+        Object[] args = ids.toArray();
+
+        Map<UUID, List<TagView>> tagsByArticle = new HashMap<>();
+        jdbc.query("""
+                select at.article_id, t.id, t.code, t.created_at,
+                       (select count(*) from cms_article_tag x
+                          join cms_article a on a.id = x.article_id and a.deleted_at is null
+                         where x.tag_id = t.id) as article_count
+                  from cms_article_tag at
+                  join cms_tag t on t.id = at.tag_id
+                 where at.article_id in (""" + placeholders + ") and t.deleted_at is null order by t.code",
+                rs -> {
+                    tagsByArticle.computeIfAbsent(rs.getObject("article_id", UUID.class), k -> new ArrayList<>())
+                            .add(new TagView(rs.getObject("id", UUID.class), rs.getString("code"),
+                                    rs.getLong("article_count"), toInstant(rs.getTimestamp("created_at"))));
+                }, args);
+
+        Map<UUID, List<ArticleTranslation>> transByArticle = new HashMap<>();
+        jdbc.query("select article_id, locale, title, summary, body from cms_article_i18n where article_id in ("
+                        + placeholders + ") order by locale",
+                rs -> {
+                    transByArticle.computeIfAbsent(rs.getObject("article_id", UUID.class), k -> new ArrayList<>())
+                            .add(new ArticleTranslation(rs.getString("locale"), rs.getString("title"),
+                                    rs.getString("summary"), rs.getString("body")));
+                }, args);
+
+        return rows.stream()
+                .map(article -> new ArticleView(article.getId(), article.getSlug(), article.getStatus(),
+                        article.getCategoryId(), article.getCoverFileId(), article.getPublishedAt(),
+                        tagsByArticle.getOrDefault(article.getId(), List.of()),
+                        transByArticle.getOrDefault(article.getId(), List.of())))
+                .toList();
     }
 
     /** 门户分页：只含已发布文章，支持分类 code、标签 code 与关键词过滤。 */
@@ -337,7 +393,7 @@ public class ArticleService {
                     insert into cms_article_i18n (article_id, locale, title, summary, body)
                     values (?, ?, ?, ?, ?)
                     """, articleId, translation.locale(), translation.title(), translation.summary(),
-                    translation.body());
+                    xyz.byqy.vane.common.security.HtmlSanitizer.sanitize(translation.body()));
         }
     }
 

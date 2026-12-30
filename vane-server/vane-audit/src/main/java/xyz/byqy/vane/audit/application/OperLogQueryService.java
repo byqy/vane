@@ -42,6 +42,9 @@ public class OperLogQueryService {
         int size = Math.min(Math.max(pageSize, 1), 100);
         int number = Math.max(pageNumber, 0);
         CursorToken.Key cursor = CursorToken.decode(after);
+        if (cursor != null && number > 0) {
+            throw new ApiException(CommonErrors.REQUEST_MALFORMED);
+        }
         Specification<SysOperLog> base = specification(module, action, result, username, source, targetType,
                 targetId, traceId, ip, httpStatus, from, to);
         Specification<SysOperLog> spec = base;
@@ -52,15 +55,20 @@ public class OperLogQueryService {
                     cb.and(cb.equal(root.get("createdAt"), cursor.at()), cb.lessThan(root.get("id"), cursor.id()))));
         }
         Sort sort = Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"));
-        // 多取一条用于判断是否还有下一页（页码模式与游标模式都要有 nextAfter）
-        int offset = cursor == null ? number * size : 0;
-        List<SysOperLog> rows = logs.findAll(spec, PageRequest.of(offset, size + 1, sort)).getContent();
-        boolean hasMore = rows.size() > size;
-        List<SysOperLog> items = hasMore ? rows.subList(0, size) : rows;
+        long total = logs.count(base);
+        List<SysOperLog> items;
+        boolean hasMore;
+        if (cursor != null) {
+            List<SysOperLog> rows = logs.findAll(spec, PageRequest.of(0, size + 1, sort)).getContent();
+            hasMore = rows.size() > size;
+            items = hasMore ? rows.subList(0, size) : rows;
+        } else {
+            items = logs.findAll(spec, PageRequest.of(number, size, sort)).getContent();
+            hasMore = (long) (number + 1) * size < total;
+        }
         String nextAfter = hasMore && !items.isEmpty()
                 ? CursorToken.encode(items.get(items.size() - 1).getCreatedAt(), items.get(items.size() - 1).getId())
                 : null;
-        long total = logs.count(base);
         return new PageResult<>(items.stream().map(this::toSummary).toList(),
                 new PageResult.PageMeta(number, size, total, nextAfter, hasMore));
     }

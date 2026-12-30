@@ -66,8 +66,8 @@ public class AdminSerialRuleController {
     @Audit(module = "serial", action = "create")
     public ResponseEntity<Void> create(@Valid @RequestBody CreateRequest request,
                                        @AuthenticationPrincipal AuthenticatedUser actor) {
-        UUID id = serials.create(request.ruleCode(), request.pattern(), request.resetPeriod(), actorId(actor));
-        return ResponseEntity.created(URI.create("/api/v1/admin/serial-rules/" + id)).build();
+        serials.create(request.ruleCode(), request.pattern(), request.resetPeriod(), actorId(actor));
+        return ResponseEntity.created(URI.create("/api/v1/admin/serial-rules/" + request.ruleCode())).build();
     }
 
     @PatchMapping("/{code}")

@@ -8,16 +8,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import xyz.byqy.vane.common.i18n.MessageResolver;
+import xyz.byqy.vane.content.application.ArticleService;
+import xyz.byqy.vane.content.application.ContentPageService;
 import xyz.byqy.vane.content.application.ProductService;
-import xyz.byqy.vane.content.domain.CmsArticle;
-import xyz.byqy.vane.content.domain.CmsArticleRepository;
-import xyz.byqy.vane.content.domain.CmsPage;
-import xyz.byqy.vane.content.domain.CmsPageRepository;
 import xyz.byqy.vane.system.application.SysConfigService;
 
 /**
  * 门户 SEO 基础（PTL-08）：站点元信息、可索引内容清单、sitemap 与 robots。
- * 门户渲染仍是 SPA，SEO 依赖页面动态元数据 + 这里的可爬取清单。
+ * 仅依赖各业务模块的应用服务，不直连仓储层。
  */
 @Service
 public class PortalSeoService {
@@ -25,12 +23,12 @@ public class PortalSeoService {
     private static final String DEFAULT_LOCALE = "zh-CN";
 
     private final SysConfigService configs;
-    private final CmsPageRepository pages;
-    private final CmsArticleRepository articles;
+    private final ContentPageService pages;
+    private final ArticleService articles;
     private final ProductService products;
     private final MessageResolver messages;
 
-    public PortalSeoService(SysConfigService configs, CmsPageRepository pages, CmsArticleRepository articles,
+    public PortalSeoService(SysConfigService configs, ContentPageService pages, ArticleService articles,
                             ProductService products, MessageResolver messages) {
         this.configs = configs;
         this.pages = pages;
@@ -58,13 +56,13 @@ public class PortalSeoService {
     @Transactional(readOnly = true)
     public List<PageLink> pages() {
         List<PageLink> links = new ArrayList<>();
-        for (CmsPage page : pages.findAllByStatusAndDeletedAtIsNullOrderByPublishedAtDesc("PUBLISHED")) {
-            links.add(new PageLink(page.getSlug(), page.getPublishedAt()));
+        for (ContentPageService.PublishedLink page : pages.publishedLinks()) {
+            links.add(new PageLink(page.slug(), page.publishedAt()));
         }
         return links;
     }
 
-    /** 多语言 sitemap：首页、内容页与文章 × 全部支持语言，并给出 hreflang 互指。 */
+    /** 多语言 sitemap：首页、内容页、文章与产品 × 全部支持语言，并给出 hreflang 互指。 */
     @Transactional(readOnly = true)
     public String sitemap() {
         String base = baseUrl();
@@ -76,16 +74,16 @@ public class PortalSeoService {
         for (String locale : messages.supportedLocales()) {
             appendUrl(xml, base + "/" + locale, null, locale);
         }
-        for (CmsPage page : pages.findAllByStatusAndDeletedAtIsNullOrderByPublishedAtDesc("PUBLISHED")) {
-            String lastmod = page.getPublishedAt() == null ? null : page.getPublishedAt().toString();
+        for (ContentPageService.PublishedLink page : pages.publishedLinks()) {
+            String lastmod = page.publishedAt() == null ? null : page.publishedAt().toString();
             for (String locale : messages.supportedLocales()) {
-                appendUrl(xml, base + "/" + locale + "/" + page.getSlug(), lastmod, locale);
+                appendUrl(xml, base + "/" + locale + "/" + page.slug(), lastmod, locale);
             }
         }
-        for (CmsArticle article : articles.findAllByStatusAndDeletedAtIsNullOrderByPublishedAtDesc("PUBLISHED")) {
-            String lastmod = article.getPublishedAt() == null ? null : article.getPublishedAt().toString();
+        for (ArticleService.PublishedLink article : articles.publishedLinks()) {
+            String lastmod = article.publishedAt() == null ? null : article.publishedAt().toString();
             for (String locale : messages.supportedLocales()) {
-                appendUrl(xml, base + "/" + locale + "/articles/" + article.getSlug(), lastmod, locale);
+                appendUrl(xml, base + "/" + locale + "/articles/" + article.slug(), lastmod, locale);
             }
         }
         for (ProductService.ProductLink product : products.publishedLinks()) {
@@ -117,7 +115,6 @@ public class PortalSeoService {
         xml.append("</url>\n");
     }
 
-    /** 把 loc 的 locale 段替换为目标语言，用于 hreflang 互指。 */
     private String alternateUrl(String loc, String locale, String alternate) {
         String suffix = "/" + locale;
         if (loc.endsWith(suffix)) {
@@ -139,12 +136,11 @@ public class PortalSeoService {
     }
 
     public record SiteSeoView(String siteName, String description, String baseUrl, String ogImage,
-                              List<String> locales, String defaultLocale, String contactEmail, String contactPhone,
+                              List<String> locales, String defaultLocale,
+                              String contactEmail, String contactPhone,
                               String contactAddress, String contactHours) {
     }
 
     public record PageLink(String slug, Instant publishedAt) {
     }
-
 }
-

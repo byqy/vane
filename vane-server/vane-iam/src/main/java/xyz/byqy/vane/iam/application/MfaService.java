@@ -86,6 +86,10 @@ public class MfaService {
     public BindStart startBind(UUID userId, String password) {
         IamUser user = requireUser(userId);
         requirePassword(user, password);
+        if (user.isMfaEnabled()) {
+            // 已启用 MFA 时禁止直接覆盖旧密钥，防止中途放弃导致永久锁死
+            throw new ApiException(CommonErrors.REQUEST_PRECONDITION_FAILED);
+        }
 
         totpRepository.deleteByUserId(userId);
         recoveryRepository.deleteByUserId(userId);
@@ -124,14 +128,16 @@ public class MfaService {
         return issueRecoveryCodes(userId, now);
     }
 
-    /** 登录第二步：消费 mfaToken，校验 TOTP 或恢复码，成功后签发令牌。 */
+    /** 登录第二步：先校验 challenge 与验证码，成功或触发锁定时再消费 mfaToken。 */
     @Transactional
     public LoginResult verifyLogin(String mfaToken, String code, String userAgent, String ip) {
-        UUID userId = challenges.consume(Tokens.sha256(mfaToken))
+        String challengeHash = Tokens.sha256(mfaToken);
+        UUID userId = challenges.peek(challengeHash)
                 .orElseThrow(() -> new ApiException(CommonErrors.AUTH_MFA_INVALID));
 
         String failKey = FAIL_KEY + userId;
         if (attempts.count(failKey) >= maxAttempts) {
+            challenges.consume(challengeHash);
             throw new ApiException(CommonErrors.AUTH_MFA_LOCKED);
         }
 
@@ -150,11 +156,13 @@ public class MfaService {
         if (!ok) {
             long failures = attempts.increment(failKey, lockDuration);
             if (failures >= maxAttempts) {
+                challenges.consume(challengeHash);
                 throw new ApiException(CommonErrors.AUTH_MFA_LOCKED);
             }
             throw new ApiException(CommonErrors.AUTH_MFA_INVALID);
         }
 
+        challenges.consume(challengeHash);
         if (step >= 0) {
             totp.markUsedStep(step, now);
             totpRepository.save(totp);

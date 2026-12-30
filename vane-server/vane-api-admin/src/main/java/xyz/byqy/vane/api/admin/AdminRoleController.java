@@ -50,23 +50,28 @@ public class AdminRoleController {
     @PostMapping
     @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).SYSTEM_ROLE_CREATE.code)")
     @Audit(module = "role", action = "create", targetType = "role", targetLabel = "#request.code()")
-    public ResponseEntity<RoleSummary> create(@Valid @RequestBody CreateRoleRequest request) {
-        RoleSummary created = commands.create(request.code(), request.name(), request.dataScope(), request.service());
+    public ResponseEntity<RoleSummary> create(@Valid @RequestBody CreateRoleRequest request,
+                                              @AuthenticationPrincipal AuthenticatedUser actor) {
+        RoleSummary created = commands.create(actor == null ? null : actor.id(),
+                request.code(), request.name(), request.dataScope(), request.service());
         return ResponseEntity.created(URI.create("/api/v1/admin/roles/" + created.id())).body(created);
     }
 
     @PatchMapping("/{id}")
     @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).SYSTEM_ROLE_UPDATE.code)")
     @Audit(module = "role", action = "update", targetType = "role", targetId = "#id", detail = true)
-    public RoleSummary update(@PathVariable UUID id, @Valid @RequestBody UpdateRoleRequest request) {
-        return commands.update(id, request.name(), request.dataScope(), request.status(), request.sortNo() == null ? 0 : request.sortNo(), request.service());
+    public RoleSummary update(@PathVariable UUID id, @Valid @RequestBody UpdateRoleRequest request,
+                              @AuthenticationPrincipal AuthenticatedUser actor) {
+        return commands.update(actor == null ? null : actor.id(), id, request.name(), request.dataScope(),
+                request.status(), request.sortNo() == null ? 0 : request.sortNo(), request.service());
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).SYSTEM_ROLE_DELETE.code)")
     @Audit(module = "role", action = "delete", targetType = "role", targetId = "#id", detail = true)
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        commands.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable UUID id,
+                                       @AuthenticationPrincipal AuthenticatedUser actor) {
+        commands.delete(actor == null ? null : actor.id(), id);
         return ResponseEntity.noContent().build();
     }
 

@@ -21,7 +21,7 @@
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\init-demo-data.ps1 -Check `
-      -CredentialsFile "$env:USERPROFILE\.dsh\vane-agent-credentials.json"
+      -CredentialsFile <path-to-credentials.json>
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\init-demo-data.ps1 `
@@ -35,10 +35,15 @@ param(
     [string]$CredentialsFile,
     [string]$DataFile,
     [switch]$Check,
-    [switch]$Json
+    [switch]$Json,
+    [switch]$AllowRemote
 )
 
 $ErrorActionPreference = 'Stop'
+$baseUri = [Uri]$BaseUrl
+if (-not $AllowRemote -and $baseUri.Host -notin @('127.0.0.1', 'localhost', '::1')) {
+    throw "Refusing to seed demo data against non-local host '$($baseUri.Host)'. Pass -AllowRemote to override."
+}
 # Local/dev calls must not go through an HTTP proxy.
 $env:HTTP_PROXY = ''
 $env:HTTPS_PROXY = ''
@@ -139,13 +144,9 @@ if ($noticeExists) {
 } else {
     try {
         $body = @{ level = $data.notice.level; pinned = $data.notice.pinned; translations = $data.notice.translations }
-        Api -Method Post -Path '/api/v1/admin/notices' -Body $body -Token $token | Out-Null
-        $notices = Api -Method Get -Path ('/api/v1/admin/notices' + $page) -Token $token
-        $created = @($notices.items) | Where-Object {
-            @($_.translations) | Where-Object { $_.title -and $_.title.Contains($data.notice.marker) }
-        } | Select-Object -First 1
+        $created = Api -Method Post -Path '/api/v1/admin/notices' -Body $body -Token $token
         Add-Result 'notice' 'created' $data.notice.translations[0].title
-        if ($created) {
+        if ($created -and $created.id) {
             try {
                 Api -Method Post -Path ('/api/v1/admin/notices/' + $created.id + '/publish') -Token $token | Out-Null
                 Add-Result 'notice.publish' 'ok' 'published'
@@ -217,9 +218,19 @@ if ($memberExists) {
     Add-Result 'member' 'would-create' $data.member.username
 } else {
     try {
+        function Find-Dept($nodes, $code) {
+            foreach ($n in @($nodes)) {
+                if ($n.code -eq $code) { return $n }
+                if ($n.children) {
+                    $hit = Find-Dept $n.children $code
+                    if ($hit) { return $hit }
+                }
+            }
+            return $null
+        }
         $depts = Api -Method Get -Path '/api/v1/admin/depts/tree' -Token $token
-        $dept = @($depts) | Where-Object { $_.code -eq $data.member.deptCode } | Select-Object -First 1
-        if (-not $dept) { $dept = @($depts) | Select-Object -First 1 }
+        $dept = Find-Dept $depts $data.member.deptCode
+        if (-not $dept) { throw ('department not found: ' + $data.member.deptCode) }
         $roles = Api -Method Get -Path ('/api/v1/admin/roles' + $page) -Token $token
         $role = @($roles.items) | Where-Object { $_.code -eq $data.member.roleCode } | Select-Object -First 1
         if (-not $dept) { throw 'no department available' }
@@ -233,7 +244,7 @@ if ($memberExists) {
         $created = Api -Method Post -Path '/api/v1/admin/users' -Body $body -Token $token
         if (-not $created -or -not $created.id) { throw 'user creation returned no id' }
         Api -Method Put -Path ('/api/v1/admin/users/' + $created.id + '/roles') -Body @{ roleIds = @($role.id) } -Token $token | Out-Null
-        Add-Result 'member' 'created' ($data.member.username + ' / ' + $data.member.password + ' / role ' + $data.member.roleCode)
+        Add-Result 'member' 'created' ($data.member.username + ' / [redacted] / role ' + $data.member.roleCode)
     } catch {
         Add-Result 'member' 'failed' (Fail-Detail $_)
     }

@@ -21,12 +21,15 @@
     用法：
       powershell -ExecutionPolicy Bypass -File .\scripts\agent-check.ps1 `
           -BaseUrl http://127.0.0.1:8080 `
-          -CredentialsFile C:\Users\byqy\.dsh\vane-agent-credentials.json
+          -CredentialsFile <path-to-credentials.json>
 #>
 [CmdletBinding()]
 param(
     [string]$BaseUrl = 'http://127.0.0.1:8080',
-    [string]$CredentialsFile = "$env:USERPROFILE\.dsh\vane-agent-credentials.json",
+    [string]$CredentialsFile = $(
+        $homeDir = if ($env:USERPROFILE) { $env:USERPROFILE } elseif ($env:HOME) { $env:HOME } else { '.' }
+        Join-Path $homeDir '.dsh/vane-agent-credentials.json'
+    ),
     [string]$SnapshotDir
 )
 

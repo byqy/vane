@@ -76,6 +76,7 @@ public class AliyunSmsSender implements SmsVendorSender {
                 .setConnectTimeout(CONNECT_TIMEOUT)
                 .setResponseTimeout(READ_TIMEOUT);
         if (config.get("endpoint") != null && !config.get("endpoint").isBlank()) {
+            new OutboundHostGuard(false).validateEndpoint(config.get("endpoint"));
             override = override.setEndpointOverride(config.get("endpoint"));
         }
         return AsyncClient.builder()

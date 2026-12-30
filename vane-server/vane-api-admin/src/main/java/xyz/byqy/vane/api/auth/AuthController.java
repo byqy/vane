@@ -155,9 +155,11 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(HttpServletRequest http) {
         RefreshCookie cookie = readRefreshCookie(http);
-        if (cookie != null) {
-            authService.logout(cookie.value());
-        }
+        String authorization = http.getHeader(HttpHeaders.AUTHORIZATION);
+        String rawAccess = (authorization != null && authorization.startsWith("Bearer "))
+                ? authorization.substring("Bearer ".length()).trim()
+                : null;
+        authService.logout(cookie == null ? null : cookie.value(), rawAccess);
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, clearedCookie(true).toString(), clearedCookie(false).toString())
                 .build();
@@ -245,10 +247,7 @@ public class AuthController {
     }
 
     private static String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
+        // 代理头统一交由 server.forward-headers-strategy=framework 解析，防止客户端伪造 X-Forwarded-For
         return request.getRemoteAddr();
     }
 }

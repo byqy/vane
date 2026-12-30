@@ -63,7 +63,7 @@ public class InitialAdminBootstrap implements ApplicationRunner {
                   from iam_user_role ur
                   join iam_role r on r.id = ur.role_id
                   join iam_user u on u.id = ur.user_id
-                 where r.code = 'SUPER_ADMIN' and u.deleted_at is null
+                 where r.code = 'SUPER_ADMIN' and r.deleted_at is null and u.deleted_at is null
                 """, Integer.class);
         if (superAdmins != null && superAdmins > 0) {
             return;
@@ -125,7 +125,7 @@ public class InitialAdminBootstrap implements ApplicationRunner {
     }
 
     private void ensureSuperAdminRole(UUID userId) {
-        UUID roleId = jdbc.queryForObject("select id from iam_role where code = 'SUPER_ADMIN'",
+        UUID roleId = jdbc.queryForObject("select id from iam_role where code = 'SUPER_ADMIN' and deleted_at is null",
                 (rs, rowNum) -> rs.getObject("id", UUID.class));
         Integer exists = jdbc.queryForObject(
                 "select count(*) from iam_user_role where user_id = ? and role_id = ?",

@@ -55,7 +55,8 @@ public class SmsCampaignWorker implements JobHandler {
 
     @Override
     public void run(String params) {
-        if (!JobLocks.tryAcquire(redis, LOCK_KEY, LOCK_TTL)) {
+        var token = JobLocks.tryAcquire(redis, LOCK_KEY, LOCK_TTL);
+        if (token.isEmpty()) {
             return;
         }
         try {
@@ -67,7 +68,7 @@ public class SmsCampaignWorker implements JobHandler {
                 process(campaign);
             }
         } finally {
-            JobLocks.release(redis, LOCK_KEY);
+            JobLocks.release(redis, LOCK_KEY, token.get());
         }
     }
 
@@ -92,8 +93,11 @@ public class SmsCampaignWorker implements JobHandler {
             java.util.List<String> allowedCountries = allowedSet == null ? null : new java.util.ArrayList<>(allowedSet);
             var pending = campaigns.pending(campaign.id(), BATCH_SIZE, allowedCountries);
             if (pending.isEmpty()) {
-                campaigns.refreshStats(campaign.id());
-                campaigns.updateStatus(campaign.id(), "DONE");
+                // 仅当全部国家都不再有待发号码时才结束活动，避免跳过当前不在发送窗口的国家
+                if (allowedCountries == null || campaigns.pending(campaign.id(), 1, null).isEmpty()) {
+                    campaigns.refreshStats(campaign.id());
+                    campaigns.updateStatus(campaign.id(), "DONE");
+                }
                 return;
             }
             for (RecipientRow recipient : pending) {

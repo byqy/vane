@@ -14,6 +14,7 @@ import xyz.byqy.vane.common.error.CommonErrors;
 import xyz.byqy.vane.system.infrastructure.MailDispatcher;
 import xyz.byqy.vane.system.infrastructure.MailProviderRepository;
 import xyz.byqy.vane.system.infrastructure.MailProviderRepository.MailProviderRow;
+import xyz.byqy.vane.system.infrastructure.OutboundHostGuard;
 import xyz.byqy.vane.system.infrastructure.SecretCipher;
 
 /** 邮件服务商配置（ADR-024）：SMTP 参数、密钥加密、唯一默认与连通性校验。 */
@@ -28,11 +29,20 @@ public class MailProviderService {
     private final MailProviderRepository providers;
     private final SecretCipher cipher;
     private final MailDispatcher dispatcher;
+    private final OutboundHostGuard hostGuard;
 
-    public MailProviderService(MailProviderRepository providers, SecretCipher cipher, MailDispatcher dispatcher) {
+    @org.springframework.beans.factory.annotation.Autowired
+    public MailProviderService(MailProviderRepository providers, SecretCipher cipher,
+                               MailDispatcher dispatcher, OutboundHostGuard hostGuard) {
         this.providers = providers;
         this.cipher = cipher;
         this.dispatcher = dispatcher;
+        this.hostGuard = hostGuard;
+    }
+
+    /** 单元测试构造器（默认启用私网/元数据 SSRF 防护）。 */
+    public MailProviderService(MailProviderRepository providers, SecretCipher cipher, MailDispatcher dispatcher) {
+        this(providers, cipher, dispatcher, new OutboundHostGuard(false));
     }
 
     @Transactional(readOnly = true)
@@ -43,6 +53,7 @@ public class MailProviderService {
     @Transactional
     public MailProviderView create(MailProviderView.Command command) {
         validate(command, true);
+        hostGuard.validateHost(command.host());
         if (providers.findByCode(command.code()).isPresent()) {
             throw new ApiException(CommonErrors.MAIL_PROVIDER_CODE_TAKEN);
         }
@@ -70,6 +81,7 @@ public class MailProviderService {
         MailProviderRow existing = providers.findByCode(code)
                 .orElseThrow(() -> new ApiException(CommonErrors.MAIL_PROVIDER_NOT_FOUND));
         validate(command, false);
+        hostGuard.validateHost(command.host());
         boolean disablingDefault = existing.isDefault() && !command.enabled();
         boolean clearingDefault = existing.isDefault() && !command.isDefault();
         if (disablingDefault || clearingDefault) {
@@ -114,6 +126,7 @@ public class MailProviderService {
     public void verify(String code) {
         MailProviderRow row = providers.findByCode(code)
                 .orElseThrow(() -> new ApiException(CommonErrors.MAIL_PROVIDER_NOT_FOUND));
+        hostGuard.validateHost(row.host());
         try {
             dispatcher.verify(settings(row));
         } catch (RuntimeException ex) {

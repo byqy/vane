@@ -116,7 +116,8 @@ class SmsCampaignServiceTest {
                 .thenThrow(new ApiException(CommonErrors.SMS_NUMBER_INVALID));
         when(phones.normalize("+14155552671"))
                 .thenThrow(new ApiException(CommonErrors.SMS_NUMBER_NOT_SUPPORTED));
-        when(campaigns.isOptedOut(SmsCampaignService.sha256("+8613900139000"))).thenReturn(true);
+        when(campaigns.findOptedOutHashes(any()))
+                .thenReturn(java.util.Set.of(SmsCampaignService.sha256("+8613900139000")));
 
         String csv = """
                 phone,params
@@ -145,7 +146,7 @@ class SmsCampaignServiceTest {
                 .thenReturn(new SmsPhoneValidator.NormalizedPhone("+8613800138000", "CN"));
         when(phones.normalize("bad"))
                 .thenThrow(new ApiException(CommonErrors.SMS_NUMBER_INVALID));
-        when(campaigns.isOptedOut(SmsCampaignService.sha256("+8613800138000"))).thenReturn(false);
+        when(campaigns.findOptedOutHashes(any())).thenReturn(java.util.Set.of());
 
         String csv = """
                 +8613800138000,{"code":"1"}

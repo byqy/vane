@@ -24,8 +24,9 @@ public class AuthSmsCodeController {
 
     @PostMapping("/send")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public void send(@Valid @RequestBody SendRequest request) {
+    public java.util.Map<String, String> send(@Valid @RequestBody SendRequest request) {
         verification.request(request.scene(), request.phone(), request.locale());
+        return java.util.Map.of("traceId", xyz.byqy.vane.common.web.TraceId.current());
     }
 
     @PostMapping("/verify")

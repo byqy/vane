@@ -1,5 +1,5 @@
 # vane 默认部署形态（D-12）：Nginx + 应用 + PostgreSQL + Valkey
-# 用法：cp .env.example .env && docker compose up -d --build
+# 用法：先按 .env.example 生成 .env（填入 DB_PASSWORD、VALKEY_PASSWORD、MFA_SECRET_KEY），再执行 docker compose up -d --build
 
 name: vane
 
@@ -19,6 +19,11 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
     # 仅本机排障需要时开放，默认不打到公网
     ports:
       - "${DB_PORT:-127.0.0.1:55432}:5432"
@@ -26,14 +31,21 @@ services:
   valkey:
     image: valkey/valkey:9
     restart: unless-stopped
-    command: ["valkey-server", "--save", "60", "1", "--appendonly", "no"]
+    command: ["valkey-server", "--requirepass", "${VALKEY_PASSWORD:?VALKEY_PASSWORD is required}", "--save", "60", "1", "--appendonly", "no"]
     volumes:
       - valkeydata:/data
     healthcheck:
-      test: ["CMD", "valkey-cli", "ping"]
+      test: ["CMD-SHELL", "valkey-cli -a \"$${VALKEY_PASSWORD}\" ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 10
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?VALKEY_PASSWORD is required}
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
     # 仅本机排障与 E2E 需要（应用不在 Compose 内运行时），默认只绑定回环地址
     ports:
       - "${VALKEY_PORT:-127.0.0.1:56379}:6379"
@@ -54,23 +66,28 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       REDIS_HOST: valkey
       REDIS_PORT: "6379"
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?VALKEY_PASSWORD is required}
       AUTH_TOKEN_STORE: redis
-      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-true}
       MFA_SECRET_KEY: ${MFA_SECRET_KEY:?MFA_SECRET_KEY is required}
+      VANE_SECRET_KEYS: ${VANE_SECRET_KEYS:-}
+      VANE_SECRET_KEY_ACTIVE: ${VANE_SECRET_KEY_ACTIVE:-}
+      VANE_SMS_MODE: ${VANE_SMS_MODE:-logging}
+      VANE_IAM_BOOTSTRAP_ADMIN_PASSWORD: ${VANE_IAM_BOOTSTRAP_ADMIN_PASSWORD:-}
       FILE_ROOT: /data/files
-      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
-      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
-      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
-      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
-      VANE_MAIL_FROM: ${VANE_MAIL_FROM:-no-reply@vane.local}
     volumes:
       - files:/data/files
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /actuator/health/readiness HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q \"\\\"status\\\":\\\"UP\\\"\" <&3'"]
       interval: 15s
       timeout: 5s
       retries: 10
       start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
 
   web:
     build:
@@ -79,9 +96,14 @@ services:
     restart: unless-stopped
     depends_on:
       app:
-        condition: service_started
+        condition: service_healthy
     ports:
       - "${HTTP_PORT:-8080}:80"
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
 
 volumes:
   pgdata:

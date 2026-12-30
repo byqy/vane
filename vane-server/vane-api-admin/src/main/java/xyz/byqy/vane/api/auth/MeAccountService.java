@@ -20,6 +20,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import xyz.byqy.vane.common.error.ApiException;
 import xyz.byqy.vane.common.error.CommonErrors;
+import xyz.byqy.vane.iam.application.AccessTokenStore;
 import xyz.byqy.vane.iam.domain.IamRefreshToken;
 import xyz.byqy.vane.iam.domain.IamRefreshTokenRepository;
 import xyz.byqy.vane.iam.domain.IamUser;
@@ -44,13 +45,16 @@ public class MeAccountService {
     private final IamRefreshTokenRepository tokens;
     private final JdbcTemplate jdbc;
     private final PasswordEncoder encoder;
+    private final AccessTokenStore accessTokens;
 
     public MeAccountService(IamUserRepository users, IamRefreshTokenRepository tokens,
-                            JdbcTemplate jdbc, PasswordEncoder encoder) {
+                            JdbcTemplate jdbc, PasswordEncoder encoder,
+                            AccessTokenStore accessTokens) {
         this.users = users;
         this.tokens = tokens;
         this.jdbc = jdbc;
         this.encoder = encoder;
+        this.accessTokens = accessTokens;
     }
 
     /** 活跃会话族；current 由本次请求携带的 refresh Cookie 反查，避免把设备 ID 当身份。 */
@@ -104,7 +108,7 @@ public class MeAccountService {
         Long otherRoles = jdbc.queryForObject("""
                 select count(*) from iam_user_role ur
                   join iam_role r on r.id = ur.role_id
-                 where ur.user_id = ? and r.code <> 'PORTAL_MEMBER'
+                 where ur.user_id = ? and r.code <> 'PORTAL_MEMBER' and r.deleted_at is null
                 """, Long.class, userId);
         if (otherRoles != null && otherRoles > 0) {
             throw new ApiException(CommonErrors.AUTH_FORBIDDEN);
@@ -120,6 +124,7 @@ public class MeAccountService {
                 """, userId);
         jdbc.update("update iam_refresh_token set revoked_at = now() where user_id = ? and revoked_at is null",
                 userId);
+        accessTokens.revokeAllForUser(userId);
     }
 
     private UUID currentFamily(HttpServletRequest request) {

@@ -75,7 +75,8 @@ class SmsCampaignWorkerTest {
         verify(campaigns).markRecipient(optedOutId, "OPTOUT", null, null, 0);
         verify(campaigns).markRecipient(normalId, "SENT", "msg-1", null, 1);
         verify(campaigns).updateStatus(campaignId, "DONE");
-        verify(redis).delete("vane:sms:campaign:lock");
+        verify(redis).execute(any(org.springframework.data.redis.core.script.RedisScript.class),
+                eq(List.of("vane:sms:campaign:lock")), anyString());
     }
 
     @Test

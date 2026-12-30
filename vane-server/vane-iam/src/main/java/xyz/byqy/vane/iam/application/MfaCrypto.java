@@ -32,21 +32,23 @@ public class MfaCrypto {
 
     public MfaCrypto(@Value("${vane.auth.mfa.secret-key:}") String base64Key,
                      @Value("${vane.auth.mfa.key-version:1}") int keyVersion) {
-        byte[] raw;
         if (base64Key == null || base64Key.isBlank()) {
-            log.warn("vane.auth.mfa.secret-key is not configured, using insecure development key");
-            raw = new byte[32];
+            log.warn("vane.auth.mfa.secret-key is not configured; MFA encrypt/decrypt disabled (fail-closed)");
+            this.key = null;
         } else {
-            raw = Base64.getDecoder().decode(base64Key);
+            byte[] raw = Base64.getDecoder().decode(base64Key);
             if (raw.length != 32) {
                 throw new IllegalStateException("vane.auth.mfa.secret-key must be 32 bytes (base64)");
             }
+            this.key = new SecretKeySpec(raw, "AES");
         }
-        this.key = new SecretKeySpec(raw, "AES");
         this.keyVersion = keyVersion;
     }
 
     public String encrypt(byte[] plain) {
+        if (key == null) {
+            throw new IllegalStateException("vane.auth.mfa.secret-key must be configured before using MFA");
+        }
         try {
             byte[] iv = new byte[IV_LENGTH];
             random.nextBytes(iv);
@@ -62,6 +64,9 @@ public class MfaCrypto {
     }
 
     public byte[] decrypt(String cipherText) {
+        if (key == null) {
+            throw new IllegalStateException("vane.auth.mfa.secret-key must be configured before using MFA");
+        }
         try {
             byte[] all = Base64.getDecoder().decode(cipherText);
             ByteBuffer buffer = ByteBuffer.wrap(all);

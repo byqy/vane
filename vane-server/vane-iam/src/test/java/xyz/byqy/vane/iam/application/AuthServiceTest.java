@@ -41,6 +41,7 @@ class AuthServiceTest {
     private final InMemoryAccessTokenStore accessTokens = new InMemoryAccessTokenStore();
     private final InMemoryLoginAttemptCounter attempts = new InMemoryLoginAttemptCounter();
     private final LoginFailureRecorder failureRecorder = mock(LoginFailureRecorder.class);
+    private final RefreshTokenRevoker tokenRevoker = mock(RefreshTokenRevoker.class);
     private final MfaChallengeStore mfaChallenges = mock(MfaChallengeStore.class);
     private final LoginLogRecorder loginLogs = mock(LoginLogRecorder.class);
     private final PasswordEncoder passwordEncoder = new PasswordEncoder() {
@@ -55,7 +56,7 @@ class AuthServiceTest {
         }
     };
 
-    private final AuthService service = new AuthService(users, refreshTokens, accessTokens, attempts, failureRecorder, mfaChallenges, loginLogs, passwordEncoder,
+    private final AuthService service = new AuthService(users, refreshTokens, accessTokens, attempts, failureRecorder, tokenRevoker, mfaChallenges, loginLogs, passwordEncoder,
             Clock.fixed(NOW, ZoneOffset.UTC), Duration.ofMinutes(15), Duration.ofDays(7), 5, Duration.ofMinutes(15),
             Duration.ofMinutes(5));
 
@@ -103,7 +104,7 @@ class AuthServiceTest {
         String raw = "old-refresh";
         IamRefreshToken stored = new IamRefreshToken(UUID.randomUUID(), UUID.randomUUID(), USER_ID,
                 Tokens.sha256(raw), "WEB", null, null, null, NOW, NOW.plus(Duration.ofDays(7)));
-        when(refreshTokens.findByTokenHash(Tokens.sha256(raw))).thenReturn(Optional.of(stored));
+        when(refreshTokens.findForUpdateByTokenHash(Tokens.sha256(raw))).thenReturn(Optional.of(stored));
         when(users.findById(USER_ID)).thenReturn(Optional.of(activeUser()));
 
         LoginResult result = service.refresh(raw, "junit", "127.0.0.1");
@@ -120,14 +121,14 @@ class AuthServiceTest {
         IamRefreshToken stored = new IamRefreshToken(UUID.randomUUID(), familyId, USER_ID,
                 Tokens.sha256(raw), "WEB", null, null, null, NOW, NOW.plus(Duration.ofDays(7)));
         stored.markUsed(NOW.minusSeconds(10), UUID.randomUUID());
-        when(refreshTokens.findByTokenHash(Tokens.sha256(raw))).thenReturn(Optional.of(stored));
+        when(refreshTokens.findForUpdateByTokenHash(Tokens.sha256(raw))).thenReturn(Optional.of(stored));
 
         assertThatThrownBy(() -> service.refresh(raw, null, null))
                 .isInstanceOf(ApiException.class)
                 .extracting(ex -> ((ApiException) ex).errorCode())
                 .isEqualTo(CommonErrors.AUTH_TOKEN_REUSED);
 
-        verify(refreshTokens).revokeFamily(familyId, NOW);
+        verify(tokenRevoker).revokeFamily(familyId, NOW);
     }
 
     @Test
@@ -135,7 +136,7 @@ class AuthServiceTest {
         String raw = "expired-refresh";
         IamRefreshToken stored = new IamRefreshToken(UUID.randomUUID(), UUID.randomUUID(), USER_ID,
                 Tokens.sha256(raw), "WEB", null, null, null, NOW.minus(Duration.ofDays(8)), NOW.minusSeconds(1));
-        when(refreshTokens.findByTokenHash(Tokens.sha256(raw))).thenReturn(Optional.of(stored));
+        when(refreshTokens.findForUpdateByTokenHash(Tokens.sha256(raw))).thenReturn(Optional.of(stored));
 
         assertThatThrownBy(() -> service.refresh(raw, null, null))
                 .isInstanceOf(ApiException.class)
@@ -177,7 +178,8 @@ class AuthServiceTest {
         service.login("admin", "secret", "WEB", null, null, "10.0.0.2");
 
         assertThat(attempts.count(AuthService.FAIL_USER_KEY + "admin")).isZero();
-        assertThat(attempts.count(AuthService.FAIL_IP_KEY + "10.0.0.2")).isZero();
+        // 单用户登录成功不得清空同 IP 失败计数（防止撞库绕过）
+        assertThat(attempts.count(AuthService.FAIL_IP_KEY + "10.0.0.2")).isEqualTo(1);
     }
 
     @Test
@@ -202,9 +204,13 @@ class AuthServiceTest {
                 Tokens.sha256(raw), "WEB", null, null, null, NOW, NOW.plus(Duration.ofDays(7)));
         when(refreshTokens.findByTokenHash(anyString())).thenReturn(Optional.of(stored));
 
-        service.logout(raw);
+        String access = "active-access";
+        accessTokens.store(Tokens.sha256(access), USER_ID, Duration.ofMinutes(15));
+
+        service.logout(raw, access);
 
         verify(refreshTokens).revokeFamily(familyId, NOW);
+        assertThat(accessTokens.resolve(Tokens.sha256(access))).isEmpty();
     }
 }
 

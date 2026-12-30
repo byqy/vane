@@ -38,7 +38,7 @@ public class AgentConfirmationController {
     }
 
     @PostMapping("/confirmations")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@adminAccess.isAdminOrService(authentication)")
     public Confirmation create(@RequestBody ConfirmationRequest request,
                                @AuthenticationPrincipal AuthenticatedUser user) {
         if (request == null || request.method() == null || request.path() == null) {

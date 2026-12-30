@@ -46,24 +46,31 @@ public class FileController {
     @GetMapping("/api/v1/files/{id}")
     @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).OPS_FILE_DOWNLOAD.code)")
     @Audit(module = "file", action = "download", targetType = "file", targetId = "#id")
-    public ResponseEntity<byte[]> download(@PathVariable java.util.UUID id) {
+    public ResponseEntity<org.springframework.core.io.Resource> download(@PathVariable java.util.UUID id) {
         AuditContext.setAffectedCount(1);
         return response(files.load(id, false), true);
     }
 
     @GetMapping("/api/v1/public/files/{id}")
-    public ResponseEntity<byte[]> publicDownload(@PathVariable java.util.UUID id) {
+    public ResponseEntity<org.springframework.core.io.Resource> publicDownload(@PathVariable java.util.UUID id) {
         FileDownload file = files.load(id, true);
         return response(file, !FileTypeDetector.isImage(file.mime()));
     }
 
-    private ResponseEntity<byte[]> response(FileDownload file, boolean attachment) {
-        String disposition = (attachment ? "attachment" : "inline") + "; filename*=UTF-8''"
-                + URLEncoder.encode(file.filename(), StandardCharsets.UTF_8);
-        return ResponseEntity.ok()
+    private ResponseEntity<org.springframework.core.io.Resource> response(FileDownload file, boolean attachment) {
+        // 使用 Spring ContentDisposition 严格按 RFC 5987 编码（空格编码为 %20 而非 +），并流式写出 Resource
+        var disposition = (attachment
+                ? org.springframework.http.ContentDisposition.attachment()
+                : org.springframework.http.ContentDisposition.inline())
+                .filename(file.filename(), StandardCharsets.UTF_8)
+                .build();
+        var builder = ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(file.mime()))
-                .header(HttpHeaders.CONTENT_DISPOSITION, disposition)
-                .header("X-Content-Type-Options", "nosniff")
-                .body(file.content());
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header("X-Content-Type-Options", "nosniff");
+        if (file.sizeBytes() >= 0) {
+            builder.contentLength(file.sizeBytes());
+        }
+        return builder.body(file.resource());
     }
 }

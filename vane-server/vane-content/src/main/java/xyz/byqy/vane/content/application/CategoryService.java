@@ -78,13 +78,31 @@ public class CategoryService {
     @Transactional(readOnly = true)
     public List<CategoryNodeView> adminTree() {
         List<CmsCategory> all = categories.findAllByDeletedAtIsNullOrderBySortNoAscCodeAsc();
+        Map<UUID, List<CategoryTranslation>> transByCat = batchTranslations(
+                all.stream().map(CmsCategory::getId).toList());
         Map<UUID, CategoryNodeView> nodes = new LinkedHashMap<>();
         for (CmsCategory category : all) {
             nodes.put(category.getId(), new CategoryNodeView(category.getId(), category.getParentId(),
                     category.getCode(), category.getSortNo(), category.getStatus(),
-                    translations(category.getId()), new ArrayList<>()));
+                    transByCat.getOrDefault(category.getId(), List.of()), new ArrayList<>()));
         }
         return nest(nodes);
+    }
+
+    private Map<UUID, List<CategoryTranslation>> batchTranslations(List<UUID> categoryIds) {
+        Map<UUID, List<CategoryTranslation>> result = new java.util.HashMap<>();
+        if (categoryIds.isEmpty()) {
+            return result;
+        }
+        String placeholders = String.join(", ", categoryIds.stream().map(id -> "?").toList());
+        jdbc.query("select category_id, locale, name, description from cms_category_i18n where category_id in ("
+                        + placeholders + ") order by locale",
+                rs -> {
+                    result.computeIfAbsent(rs.getObject("category_id", UUID.class), k -> new ArrayList<>())
+                            .add(new CategoryTranslation(rs.getString("locale"), rs.getString("name"),
+                                    rs.getString("description")));
+                }, categoryIds.toArray());
+        return result;
     }
 
     /** 门户分类树：只含启用分类，带已发布文章数，按请求语言回退取名称与描述。 */

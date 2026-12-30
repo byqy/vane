@@ -68,9 +68,12 @@ jobs:
       - name: Typecheck
         working-directory: vane-web
         run: pnpm -r typecheck
-      - name: Test
+      - name: Lint
         working-directory: vane-web
-        run: pnpm -r test
+        run: pnpm lint
+      - name: Test with coverage
+        working-directory: vane-web
+        run: pnpm test:coverage
       - name: Build
         working-directory: vane-web
         run: pnpm -r build
@@ -84,6 +87,7 @@ jobs:
       DB_PASSWORD: e2e
       DB_PORT: 127.0.0.1:55432
       VALKEY_PORT: 127.0.0.1:56379
+      VALKEY_PASSWORD: e2e
       MFA_SECRET_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       E2E_API_URL: http://127.0.0.1:8080
       E2E_BASE_URL: http://127.0.0.1:5174/admin/
@@ -117,7 +121,7 @@ jobs:
         run: |
           env DB_URL=jdbc:postgresql://127.0.0.1:55432/vane \
             DB_USERNAME=postgres DB_PASSWORD=e2e \
-            REDIS_HOST=127.0.0.1 REDIS_PORT=56379 \
+            REDIS_HOST=127.0.0.1 REDIS_PORT=56379 VALKEY_PASSWORD="$VALKEY_PASSWORD" \
             AUTH_TOKEN_STORE=redis AUTH_COOKIE_SECURE=false \
             MFA_SECRET_KEY="$MFA_SECRET_KEY" FILE_ROOT=/tmp/vane-e2e-files \
             java -jar vane-server/vane-bootstrap/target/vane-bootstrap-0.1.0-SNAPSHOT.jar \

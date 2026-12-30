@@ -85,7 +85,8 @@ class SmsReceiptPollHandlerTest {
 
         verify(receipts).recordFromProvider(eq("aliyun-cn"), eq(logId), eq("DELIVERED"), eq("DELIVRD"),
                 any(), any());
-        verify(redis).delete("vane:sms:receipt:poll:lock");
+        verify(redis).execute(any(org.springframework.data.redis.core.script.RedisScript.class),
+                eq(List.of("vane:sms:receipt:poll:lock")), anyString());
     }
 
     @Test

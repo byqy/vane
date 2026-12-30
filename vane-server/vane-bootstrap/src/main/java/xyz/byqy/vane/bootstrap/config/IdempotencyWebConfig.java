@@ -14,6 +14,7 @@ import xyz.byqy.vane.bootstrap.idempotency.ConfirmationInterceptor;
 import xyz.byqy.vane.bootstrap.idempotency.DryRunFilter;
 import xyz.byqy.vane.bootstrap.idempotency.IdempotencyFilter;
 import xyz.byqy.vane.bootstrap.idempotency.IdempotencyInterceptor;
+import xyz.byqy.vane.common.problem.ProblemDetailWriter;
 import xyz.byqy.vane.iam.application.ServiceAccountDetector;
 import xyz.byqy.vane.system.application.ConfirmationStore;
 import xyz.byqy.vane.system.application.IdempotencyStore;
@@ -54,8 +55,10 @@ public class IdempotencyWebConfig implements WebMvcConfigurer {
     }
 
     @Bean
-    public FilterRegistrationBean<DryRunFilter> dryRunFilter(PlatformTransactionManager transactionManager) {
-        FilterRegistrationBean<DryRunFilter> registration = new FilterRegistrationBean<>(new DryRunFilter(transactionManager));
+    public FilterRegistrationBean<DryRunFilter> dryRunFilter(PlatformTransactionManager transactionManager,
+                                                             ProblemDetailWriter problemWriter) {
+        FilterRegistrationBean<DryRunFilter> registration =
+                new FilterRegistrationBean<>(new DryRunFilter(transactionManager, problemWriter));
         // 排在安全链与幂等过滤器之后：先认身份，再决定是否演练
         registration.setOrder(-80);
         registration.addUrlPatterns("/api/v1/*");

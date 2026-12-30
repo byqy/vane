@@ -77,9 +77,14 @@ public class SmsVerificationService {
         String actual = hash(stored.substring(0, separator) + code);
         if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
                 actual.getBytes(StandardCharsets.UTF_8))) {
-            Long attempts = redis.opsForValue().increment(attemptsKey(scene, normalized.e164()));
+            String attKey = attemptsKey(scene, normalized.e164());
+            Long attempts = redis.opsForValue().increment(attKey);
+            if (attempts != null && attempts == 1L) {
+                redis.expire(attKey, TTL);
+            }
             if (attempts != null && attempts >= MAX_ATTEMPTS) {
                 redis.delete(key);
+                redis.delete(attKey);
                 throw new ApiException(CommonErrors.SMS_CODE_ATTEMPTS_EXCEEDED);
             }
             throw new ApiException(CommonErrors.SMS_CODE_INVALID);

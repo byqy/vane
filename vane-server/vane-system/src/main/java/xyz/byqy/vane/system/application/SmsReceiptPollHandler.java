@@ -58,7 +58,8 @@ public class SmsReceiptPollHandler implements JobHandler {
 
     @Override
     public void run(String params) {
-        if (!JobLocks.tryAcquire(redis, LOCK_KEY, Duration.ofMinutes(5))) {
+        var token = JobLocks.tryAcquire(redis, LOCK_KEY, Duration.ofMinutes(5));
+        if (token.isEmpty()) {
             return;
         }
         try {
@@ -75,7 +76,7 @@ public class SmsReceiptPollHandler implements JobHandler {
                         byProvider.size(), byProvider.values().stream().mapToInt(List::size).sum(), appended);
             }
         } finally {
-            JobLocks.release(redis, LOCK_KEY);
+            JobLocks.release(redis, LOCK_KEY, token.get());
         }
     }
 

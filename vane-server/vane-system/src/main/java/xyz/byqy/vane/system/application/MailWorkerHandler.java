@@ -27,7 +27,7 @@ public class MailWorkerHandler implements JobHandler {
     private static final String LOCK_KEY = "vane:mail:send:lock";
     private static final int BATCH = 50;
     private static final int MAX_ATTEMPTS = 3;
-    private static final Duration LOCK_TTL = Duration.ofSeconds(60);
+    private static final Duration LOCK_TTL = Duration.ofMinutes(10);
 
     private final MailLogRepository logs;
     private final MailProviderRepository providers;
@@ -56,7 +56,8 @@ public class MailWorkerHandler implements JobHandler {
 
     @Override
     public void run(String params) {
-        if (!JobLocks.tryAcquire(redis, LOCK_KEY, LOCK_TTL)) {
+        var token = JobLocks.tryAcquire(redis, LOCK_KEY, LOCK_TTL);
+        if (token.isEmpty()) {
             return;
         }
         try {
@@ -64,7 +65,7 @@ public class MailWorkerHandler implements JobHandler {
                 sendOne(row);
             }
         } finally {
-            JobLocks.release(redis, LOCK_KEY);
+            JobLocks.release(redis, LOCK_KEY, token.get());
         }
     }
 

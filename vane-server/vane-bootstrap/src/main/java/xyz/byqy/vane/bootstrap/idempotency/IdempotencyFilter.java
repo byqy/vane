@@ -43,10 +43,49 @@ public class IdempotencyFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
+        if (request.getContentLengthLong() > maxBodyBytes) {
+            // 请求体过大，不做幂等缓存，也不提前消费输入流
+            chain.doFilter(request, response);
+            return;
+        }
         byte[] body = request.getInputStream().readNBytes(maxBodyBytes + 1);
         if (body.length > maxBodyBytes) {
-            // 请求体过大，不做幂等缓存，交由业务正常处理
-            chain.doFilter(request, response);
+            // 已读出超限前缀，拼回剩余流后再交给业务处理
+            jakarta.servlet.ServletInputStream original = request.getInputStream();
+            java.io.SequenceInputStream restored = new java.io.SequenceInputStream(
+                    new java.io.ByteArrayInputStream(body), original);
+            HttpServletRequest wrapped = new jakarta.servlet.http.HttpServletRequestWrapper(request) {
+                @Override
+                public jakarta.servlet.ServletInputStream getInputStream() {
+                    return new jakarta.servlet.ServletInputStream() {
+                        @Override
+                        public boolean isFinished() {
+                            return original.isFinished();
+                        }
+
+                        @Override
+                        public boolean isReady() {
+                            return true;
+                        }
+
+                        @Override
+                        public void setReadListener(jakarta.servlet.ReadListener readListener) {
+                            original.setReadListener(readListener);
+                        }
+
+                        @Override
+                        public int read() throws IOException {
+                            return restored.read();
+                        }
+
+                        @Override
+                        public int read(byte[] b, int off, int len) throws IOException {
+                            return restored.read(b, off, len);
+                        }
+                    };
+                }
+            };
+            chain.doFilter(wrapped, response);
             return;
         }
         CachedBodyHttpServletRequest cachedRequest = new CachedBodyHttpServletRequest(request, body);

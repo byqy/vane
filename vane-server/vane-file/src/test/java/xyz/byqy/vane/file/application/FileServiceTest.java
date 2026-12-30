@@ -52,15 +52,20 @@ class FileServiceTest {
     }
 
     @Test
-    void sameContentAndVisibilityReusesRecord() {
-        SysFile existing = new SysFile(UUID.randomUUID(), "LOCAL", "2026/10/x.png", "a.png",
-                "image/png", PNG.length, "sha", "PRIVATE", UUID.randomUUID(), Instant.now());
+    void sameContentCreatesIndependentRecordReusingObjectKey() {
+        UUID otherOwner = UUID.randomUUID();
+        SysFile existing = new SysFile(UUID.randomUUID(), "LOCAL", "2026/10/x.png", "other.png",
+                "image/png", PNG.length, "sha", "PRIVATE", otherOwner, Instant.now());
         when(files.findFirstBySha256AndDeletedAtIsNull(anyString())).thenReturn(Optional.of(existing));
+        when(files.save(any(SysFile.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        FileView view = service.upload(new MockMultipartFile("file", "a.png", "image/png", PNG),
+        FileView view = service.upload(new MockMultipartFile("file", "mine.png", "image/png", PNG),
                 "PRIVATE", UUID.randomUUID());
 
-        assertThat(view.id()).isEqualTo(existing.getId());
+        // 不泄露其他上传者的文件 ID 与原始文件名
+        assertThat(view.id()).isNotEqualTo(existing.getId());
+        assertThat(view.name()).isEqualTo("mine.png");
+        verify(files).save(any(SysFile.class));
     }
 
     @Test

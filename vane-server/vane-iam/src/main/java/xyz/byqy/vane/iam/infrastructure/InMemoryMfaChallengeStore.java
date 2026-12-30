@@ -26,6 +26,16 @@ public class InMemoryMfaChallengeStore implements MfaChallengeStore {
     }
 
     @Override
+    public Optional<UUID> peek(String tokenHash) {
+        Entry entry = entries.get(tokenHash);
+        if (entry == null || entry.expiresAt().isBefore(Instant.now())) {
+            entries.remove(tokenHash);
+            return Optional.empty();
+        }
+        return Optional.of(entry.userId());
+    }
+
+    @Override
     public Optional<UUID> consume(String tokenHash) {
         Entry entry = entries.remove(tokenHash);
         if (entry == null || entry.expiresAt().isBefore(Instant.now())) {

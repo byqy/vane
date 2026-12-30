@@ -36,6 +36,7 @@ test-results/
 
 # 会话交接（读完即删，不进版本历史）
 .agent/
+.workbuddy/
 
 # 进程与工具输出
 *.pid

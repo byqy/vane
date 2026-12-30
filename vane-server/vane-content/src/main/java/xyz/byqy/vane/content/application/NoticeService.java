@@ -36,7 +36,7 @@ public class NoticeService {
     public NoticeView create(String level, boolean pinned, Instant publishAt, Instant expireAt,
                              List<NoticeTranslation> translations, UUID authorId) {
         requireTranslations(translations);
-        CmsNotice notice = CmsNotice.create(UUID.randomUUID(), level, pinned, publishAt, expireAt, authorId);
+        CmsNotice notice = CmsNotice.create(xyz.byqy.vane.common.id.UuidV7.next(), level, pinned, publishAt, expireAt, authorId);
         // 必须先 flush：多语言正文用 JdbcTemplate 写入，依赖主表行已存在
         notices.saveAndFlush(notice);
         replaceTranslations(notice.getId(), translations);
@@ -79,10 +79,30 @@ public class NoticeService {
         int number = Math.max(pageNumber, 0);
         Page<CmsNotice> page = notices.findByDeletedAtIsNull(PageRequest.of(number, size,
                 Sort.by(Sort.Direction.DESC, "pinned").and(Sort.by(Sort.Direction.DESC, "createdAt"))));
-        List<NoticeView> items = page.getContent().stream()
-                .map(n -> view(n, translations(n.getId())))
+        List<CmsNotice> rows = page.getContent();
+        Map<UUID, List<NoticeTranslation>> transByNotice = batchTranslations(
+                rows.stream().map(CmsNotice::getId).toList());
+        List<NoticeView> items = rows.stream()
+                .map(n -> view(n, transByNotice.getOrDefault(n.getId(), List.of())))
                 .toList();
-        return new PageResult<>(items, new PageResult.PageMeta(number, size, page.getTotalElements(), null, false));
+        return new PageResult<>(items, new PageResult.PageMeta(number, size, page.getTotalElements(), null,
+                (long) (number + 1) * size < page.getTotalElements()));
+    }
+
+    private Map<UUID, List<NoticeTranslation>> batchTranslations(List<UUID> noticeIds) {
+        Map<UUID, List<NoticeTranslation>> result = new java.util.HashMap<>();
+        if (noticeIds.isEmpty()) {
+            return result;
+        }
+        String placeholders = String.join(", ", noticeIds.stream().map(id -> "?").toList());
+        jdbc.query("select notice_id, locale, title, body from cms_notice_i18n where notice_id in ("
+                        + placeholders + ") order by locale",
+                rs -> {
+                    result.computeIfAbsent(rs.getObject("notice_id", UUID.class), k -> new java.util.ArrayList<>())
+                            .add(new NoticeTranslation(rs.getString("locale"), rs.getString("title"),
+                                    rs.getString("body")));
+                }, noticeIds.toArray());
+        return result;
     }
 
     @Transactional(readOnly = true)
@@ -134,7 +154,8 @@ public class NoticeService {
         jdbc.update("delete from cms_notice_i18n where notice_id = ?", noticeId);
         for (NoticeTranslation translation : translations) {
             jdbc.update("insert into cms_notice_i18n (notice_id, locale, title, body) values (?, ?, ?, ?)",
-                    noticeId, translation.locale(), translation.title(), translation.body());
+                    noticeId, translation.locale(), translation.title(),
+                    xyz.byqy.vane.common.security.HtmlSanitizer.sanitize(translation.body()));
         }
     }
 

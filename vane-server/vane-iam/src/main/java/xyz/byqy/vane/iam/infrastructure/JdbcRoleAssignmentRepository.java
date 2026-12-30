@@ -49,7 +49,10 @@ public class JdbcRoleAssignmentRepository implements RoleAssignmentRepository {
                 select distinct rp.permission_code
                   from iam_role_permission rp
                   join iam_user_role ur on ur.role_id = rp.role_id
+                  join iam_role r on r.id = ur.role_id
                  where ur.user_id = ?
+                   and r.status = 'ACTIVE'
+                   and r.deleted_at is null
                  order by rp.permission_code
                 """, String.class, userId);
     }

@@ -1,16 +1,17 @@
 package xyz.byqy.vane.common.audit;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 
 /**
  * 审计变更采集上下文（ADR-023）：由审计切面开启，service 在事务内上报 before/after。
- *
- * <p>放在 common 供各业务模块使用；切面在 audit 模块读取并生成字段级变更。</p>
+ * 使用栈结构支持嵌套 {@code @Audit} 调用，内层 clear 不会冲掉外层上下文。
  */
 public final class AuditContext {
 
-    private static final ThreadLocal<AuditContext> CURRENT = new ThreadLocal<>();
+    private static final ThreadLocal<Deque<AuditContext>> STACK = ThreadLocal.withInitial(ArrayDeque::new);
 
     private final List<ChangeRecord> records = new ArrayList<>();
     private Integer affectedCount;
@@ -18,24 +19,30 @@ public final class AuditContext {
     private AuditContext() {
     }
 
-    /** 切面调用前开启；重复开启会覆盖旧上下文。 */
+    /** 切面调用前开启并压栈。 */
     public static AuditContext begin() {
         AuditContext context = new AuditContext();
-        CURRENT.set(context);
+        STACK.get().push(context);
         return context;
     }
 
     public static AuditContext current() {
-        return CURRENT.get();
+        return STACK.get().peek();
     }
 
-    /** 切面 finally 调用，避免线程复用串请求。 */
+    /** 切面 finally 调用：弹出当前层，栈空时清理 ThreadLocal。 */
     public static void clear() {
-        CURRENT.remove();
+        Deque<AuditContext> deque = STACK.get();
+        if (!deque.isEmpty()) {
+            deque.pop();
+        }
+        if (deque.isEmpty()) {
+            STACK.remove();
+        }
     }
 
     public static void record(Object before, Object after, String... fields) {
-        AuditContext context = CURRENT.get();
+        AuditContext context = current();
         if (context != null) {
             context.records.add(new ChangeRecord(before, after, List.of(fields)));
         }
@@ -50,7 +57,7 @@ public final class AuditContext {
     }
 
     public static void setAffectedCount(int count) {
-        AuditContext context = CURRENT.get();
+        AuditContext context = current();
         if (context != null) {
             context.affectedCount = count;
         }

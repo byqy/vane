@@ -32,7 +32,11 @@ public class ProblemDetailFactory {
         problem.setTitle(messages.resolve(errorCode.type().titleKey()));
         problem.setDetail(resolveDetail(errorCode, detail, detailArgs));
         if (request != null) {
-            problem.setInstance(URI.create(request.getRequestURI()));
+            try {
+                problem.setInstance(URI.create(request.getRequestURI()));
+            } catch (IllegalArgumentException ignored) {
+                // 非法 URI 字符不阻断错误响应
+            }
         }
         problem.setProperty("code", errorCode.code());
         String traceId = TraceId.current();
@@ -47,10 +51,14 @@ public class ProblemDetailFactory {
         // 恢复指令与可重试标志始终存在，客户端（含 AI Agent）无需按状态码猜测
         problem.setProperty("action", errorCode.action().name());
         problem.setProperty("retryable", errorCode.retryable());
-        return ResponseEntity.status(errorCode.status())
+        var builder = ResponseEntity.status(errorCode.status())
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .header(HttpHeaders.CONTENT_LANGUAGE, messages.currentLocale().toLanguageTag())
-                .body(problem);
+                .header(HttpHeaders.VARY, HttpHeaders.ACCEPT_LANGUAGE);
+        if (errorCode.status().value() == 429) {
+            builder.header(HttpHeaders.RETRY_AFTER, "60");
+        }
+        return builder.body(problem);
     }
 
     private String resolveDetail(ErrorCode errorCode, String detail, Object[] detailArgs) {

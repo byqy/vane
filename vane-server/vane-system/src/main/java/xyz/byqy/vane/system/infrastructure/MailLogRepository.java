@@ -120,9 +120,22 @@ public class MailLogRepository {
     }
 
     public int deleteOlderThan(int days) {
-        return jdbc.update("""
-                delete from sys_mail_log where created_at < now() - make_interval(days => ?)
-                """, days);
+        int total = 0;
+        int batchSize = 5000;
+        while (true) {
+            int deleted = jdbc.update("""
+                    delete from sys_mail_log
+                     where id in (
+                         select id from sys_mail_log
+                          where created_at < now() - make_interval(days => ?)
+                          limit ?
+                     )
+                    """, days, batchSize);
+            total += deleted;
+            if (deleted < batchSize) {
+                return total;
+            }
+        }
     }
 
     private static void appendFilters(StringBuilder sql, List<Object> args, String status, String templateCode,

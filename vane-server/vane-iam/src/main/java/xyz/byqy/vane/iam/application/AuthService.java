@@ -37,6 +37,7 @@ public class AuthService {
     private final AccessTokenStore accessTokens;
     private final LoginAttemptCounter attempts;
     private final LoginFailureRecorder failureRecorder;
+    private final RefreshTokenRevoker tokenRevoker;
     private final MfaChallengeStore mfaChallenges;
     private final LoginLogRecorder loginLogs;
     private final PasswordEncoder passwordEncoder;
@@ -52,6 +53,7 @@ public class AuthService {
                        AccessTokenStore accessTokens,
                        LoginAttemptCounter attempts,
                        LoginFailureRecorder failureRecorder,
+                       RefreshTokenRevoker tokenRevoker,
                        MfaChallengeStore mfaChallenges,
                        LoginLogRecorder loginLogs,
                        PasswordEncoder passwordEncoder,
@@ -66,6 +68,7 @@ public class AuthService {
         this.accessTokens = accessTokens;
         this.attempts = attempts;
         this.failureRecorder = failureRecorder;
+        this.tokenRevoker = tokenRevoker;
         this.mfaChallenges = mfaChallenges;
         this.loginLogs = loginLogs;
         this.passwordEncoder = passwordEncoder;
@@ -105,7 +108,6 @@ public class AuthService {
         }
 
         attempts.clear(userKey);
-        attempts.clear(ipKey);
         if (user.getLockedUntil() != null) {
             user.clearLock();
         }
@@ -124,12 +126,12 @@ public class AuthService {
     @Transactional
     public LoginResult refresh(String rawRefreshToken, String userAgent, String ip) {
         String hash = Tokens.sha256(rawRefreshToken);
-        IamRefreshToken stored = refreshTokens.findByTokenHash(hash)
+        IamRefreshToken stored = refreshTokens.findForUpdateByTokenHash(hash)
                 .orElseThrow(() -> new ApiException(CommonErrors.AUTH_TOKEN_INVALID));
         Instant now = clock.instant();
 
         if (stored.getUsedAt() != null) {
-            refreshTokens.revokeFamily(stored.getFamilyId(), now);
+            tokenRevoker.revokeFamily(stored.getFamilyId(), now);
             throw new ApiException(CommonErrors.AUTH_TOKEN_REUSED);
         }
         if (stored.getRevokedAt() != null) {
@@ -150,6 +152,14 @@ public class AuthService {
 
     @Transactional
     public void logout(String rawRefreshToken) {
+        logout(rawRefreshToken, null);
+    }
+
+    @Transactional
+    public void logout(String rawRefreshToken, String rawAccessToken) {
+        if (rawAccessToken != null && !rawAccessToken.isBlank()) {
+            accessTokens.revoke(Tokens.sha256(rawAccessToken));
+        }
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
             return;
         }
@@ -176,6 +186,8 @@ public class AuthService {
 
         user.changePasswordBySelf(passwordEncoder.encode(newPassword));
         users.save(user);
+        refreshTokens.revokeAllByUserId(userId, clock.instant());
+        accessTokens.revokeAllForUser(userId);
         AuditContext.record(Map.of("passwordChanged", false), Map.of("passwordChanged", true),
                 "passwordChanged");
     }

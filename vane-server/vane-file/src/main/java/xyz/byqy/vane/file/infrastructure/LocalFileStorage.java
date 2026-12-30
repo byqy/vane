@@ -4,13 +4,16 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
 import xyz.byqy.vane.file.application.FileStorage;
 
-/** 本地磁盘实现：所有对象落在同一根目录下，按 objectKey 分片。 */
+/** 本地磁盘实现：支持流式写入与 {@link FileSystemResource} 下载，避免大文件堆内存溢出。 */
 @Component
 public class LocalFileStorage implements FileStorage {
 
@@ -28,8 +31,24 @@ public class LocalFileStorage implements FileStorage {
     }
 
     @Override
+    public void put(String objectKey, Path sourceFile) throws IOException {
+        Path target = resolve(objectKey);
+        Files.createDirectories(target.getParent());
+        Files.copy(sourceFile, target, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    @Override
     public byte[] get(String objectKey) throws IOException {
         return Files.readAllBytes(resolve(objectKey));
+    }
+
+    @Override
+    public Resource loadAsResource(String objectKey) throws IOException {
+        Path target = resolve(objectKey);
+        if (!Files.exists(target)) {
+            throw new IOException("Object not found: " + objectKey);
+        }
+        return new FileSystemResource(target);
     }
 
     @Override

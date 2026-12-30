@@ -64,7 +64,9 @@ public class TencentSmsSender implements SmsVendorSender {
     private SmsClient client(Map<String, String> config) {
         Credential credential = new Credential(required(config, "secretId"), required(config, "secretKey"));
         HttpProfile httpProfile = new HttpProfile();
-        httpProfile.setEndpoint(config.getOrDefault("endpoint", "sms.tencentcloudapi.com"));
+        String endpoint = config.getOrDefault("endpoint", "sms.tencentcloudapi.com");
+        new OutboundHostGuard(false).validateEndpoint(endpoint);
+        httpProfile.setEndpoint(endpoint);
         httpProfile.setConnTimeout(CONNECT_TIMEOUT_SECONDS);
         httpProfile.setReadTimeout(READ_TIMEOUT_SECONDS);
         ClientProfile clientProfile = new ClientProfile();

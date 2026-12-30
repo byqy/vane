@@ -28,6 +28,12 @@ public class RedisMfaChallengeStore implements MfaChallengeStore {
     }
 
     @Override
+    public Optional<UUID> peek(String tokenHash) {
+        String value = redis.opsForValue().get(PREFIX + tokenHash);
+        return value == null ? Optional.empty() : Optional.of(UUID.fromString(value));
+    }
+
+    @Override
     public Optional<UUID> consume(String tokenHash) {
         String value = redis.opsForValue().getAndDelete(PREFIX + tokenHash);
         return value == null ? Optional.empty() : Optional.of(UUID.fromString(value));

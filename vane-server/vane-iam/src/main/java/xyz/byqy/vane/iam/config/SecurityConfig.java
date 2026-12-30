@@ -57,13 +57,26 @@ public class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers
+                        .contentTypeOptions(opt -> {})
+                        .frameOptions(frame -> frame.deny())
+                        .referrerPolicy(ref -> ref.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .permissionsPolicyHeader(perm -> perm.policy("camera=(), microphone=(), geolocation=()")))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_PATHS).permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/actuator/prometheus")
+                        .access((authentication, context) -> {
+                            var a = authentication.get();
+                            boolean ok = a != null && a.isAuthenticated() && !a.getAuthorities().isEmpty();
+                            return new org.springframework.security.authorization.AuthorizationDecision(ok);
+                        })
                         .anyRequest().authenticated())
                 .addFilterBefore(bearerFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(handling -> handling
-                        .authenticationEntryPoint((request, response, ex) ->
-                                writeProblem(problemWriter, request, response, CommonErrors.AUTH_TOKEN_MISSING))
+                        .authenticationEntryPoint((request, response, ex) -> {
+                            response.setHeader("WWW-Authenticate", "Bearer");
+                            writeProblem(problemWriter, request, response, CommonErrors.AUTH_TOKEN_MISSING);
+                        })
                         .accessDeniedHandler((request, response, ex) ->
                                 writeProblem(problemWriter, request, response, CommonErrors.AUTH_FORBIDDEN)));
         return http.build();

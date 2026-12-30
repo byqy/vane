@@ -255,11 +255,19 @@ async function callTool(name, args = {}) {
       : args.idempotencyKey
         ? { 'Idempotency-Key': args.idempotencyKey }
         : undefined
-    const result = await api(args.method, fillPath(args.path, args), {
+    let result = await api(args.method, fillPath(args.path, args), {
       query: args.query,
       body: args.body,
-      headers: needsKey && !args.idempotencyKey ? undefined : headers,
+      headers,
     })
+    if (result.status === 401 && process.env.VANE_USERNAME && process.env.VANE_PASSWORD) {
+      await refreshIfNeeded(result)
+      result = await api(args.method, fillPath(args.path, args), {
+        query: args.query,
+        body: args.body,
+        headers,
+      })
+    }
     return formatResult(result.status, result.body)
   }
   const op = operations.find((candidate) => toolName(candidate) === name)

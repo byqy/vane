@@ -32,7 +32,7 @@ public class AgentToolsController {
             "cli", "agent/vane.mjs");
 
     @GetMapping("/{tool}")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@adminAccess.isAdminOrService(authentication)")
     public ResponseEntity<byte[]> download(@org.springframework.web.bind.annotation.PathVariable String tool) {
         String location = FILES.get(tool);
         if (location == null) {

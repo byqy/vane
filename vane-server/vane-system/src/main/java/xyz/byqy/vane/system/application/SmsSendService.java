@@ -64,15 +64,13 @@ public class SmsSendService {
         this.cipher = cipher;
     }
 
-    /** 场景取值：`VERIFY_CODE` 走 60 秒冷却，其它场景按业务侧频控处理。 */
-    @Transactional
+    /** 场景取值：`VERIFY_CODE` 走 60 秒冷却，其它场景按业务侧频控处理。不在事务内调用外部 HTTP，确保失败日志落库。 */
     public SendOutcome send(String templateCode, String phone, String locale, Map<String, String> variables,
                             String scene) {
         return send(templateCode, phone, locale, variables, scene, null);
     }
 
     /** 群发场景使用：把 campaign_id 一并写入发送日志。 */
-    @Transactional
     public SendOutcome send(String templateCode, String phone, String locale, Map<String, String> variables,
                             String scene, UUID campaignId) {
         SmsPhoneValidator.NormalizedPhone normalized = phones.normalize(phone);

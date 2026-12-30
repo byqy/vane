@@ -16,4 +16,16 @@ public record DataScopeContext(boolean all, Set<UUID> deptIds, boolean selfOnly,
     public static DataScopeContext selfOnly(UUID userId) {
         return new DataScopeContext(false, Set.of(), true, userId);
     }
+
+    /** 是否允许访问/写入指定部门。 */
+    public boolean allowsDept(UUID deptId) {
+        return all || (deptId != null && deptIds.contains(deptId));
+    }
+
+    /** 是否允许访问/操作指定用户（所属部门在范围内，或 SELF 模式下为本人）。 */
+    public boolean allowsUser(UUID targetUserId, UUID targetDeptId) {
+        return all
+                || (targetDeptId != null && deptIds.contains(targetDeptId))
+                || (selfOnly && userId != null && userId.equals(targetUserId));
+    }
 }

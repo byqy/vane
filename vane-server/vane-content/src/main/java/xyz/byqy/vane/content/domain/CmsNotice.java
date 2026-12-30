@@ -81,7 +81,8 @@ public class CmsNotice extends AuditableEntity {
     }
 
     public void archive() {
-        this.status = "ARCHIVED";
+        // 匹配 ck_cms_notice_status（DRAFT / PUBLISHED / EXPIRED）
+        this.status = "EXPIRED";
     }
 
     public void softDelete() {

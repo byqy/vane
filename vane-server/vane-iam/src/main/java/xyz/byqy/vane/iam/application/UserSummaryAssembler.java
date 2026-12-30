@@ -44,7 +44,7 @@ public class UserSummaryAssembler {
         Map<UUID, List<String>> roles = new LinkedHashMap<>();
         String roleSql = "select ur.user_id as user_id, r.code as code from iam_user_role ur "
                 + "join iam_role r on r.id = ur.role_id "
-                + "where ur.user_id in (" + placeholders + ") order by r.sort_no";
+                + "where ur.user_id in (" + placeholders + ") and r.deleted_at is null order by r.sort_no";
         for (Map<String, Object> row : jdbc.queryForList(roleSql, args)) {
             roles.computeIfAbsent((UUID) row.get("user_id"), key -> new ArrayList<>())
                     .add((String) row.get("code"));

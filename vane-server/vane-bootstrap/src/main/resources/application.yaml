@@ -35,10 +35,12 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      password: ${VALKEY_PASSWORD:}
       timeout: 3s
 
 server:
   port: 8080
+  forward-headers-strategy: framework
   tomcat:
     # 分页参数写作 page[size] / page[number]；未编码的方括号默认会被 Tomcat 判为非法字符并返回 HTML 400，
     # 这里放开，保证客户端传原始方括号或百分号编码都能拿到 Problem Details（docs/03 §9）
@@ -48,7 +50,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       probes:
@@ -74,6 +76,9 @@ vane:
   file:
     local-root: ${FILE_ROOT:./data/files}
     max-size-mb: 200
+  secret:
+    keys: ${VANE_SECRET_KEYS:}
+    active-key-version: ${VANE_SECRET_KEY_ACTIVE:}
   sms:
     mode: ${VANE_SMS_MODE:logging}
     secret-keys: ${VANE_SMS_SECRET_KEYS:{}}

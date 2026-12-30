@@ -87,18 +87,21 @@ public class AdminUserController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).SYSTEM_USER.code)")
-    public ResponseEntity<UserSummary> get(@PathVariable UUID id) {
-        long version = commands.currentVersion(id);
-        return ResponseEntity.ok().eTag(quoted(version)).body(commands.get(id));
+    public ResponseEntity<UserSummary> get(@PathVariable UUID id,
+                                           @AuthenticationPrincipal AuthenticatedUser actor) {
+        UserSummary user = commands.get(actor.id(), actor.deptId(), id);
+        return ResponseEntity.ok().eTag(quoted(user.version())).body(user);
     }
 
     @PostMapping
     @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).SYSTEM_USER_CREATE.code)")
     @Audit(module = "user", action = "create", targetType = "user", targetLabel = "#request.username()")
-    public ResponseEntity<UserSummary> create(@Valid @RequestBody CreateUserRequest request) {
-        UserSummary created = commands.create(request.username(), request.password(),
-                request.nickname(), request.deptId());
-        return ResponseEntity.created(URI.create("/api/v1/admin/users/" + created.id())).body(created);
+    public ResponseEntity<UserSummary> create(@Valid @RequestBody CreateUserRequest request,
+                                              @AuthenticationPrincipal AuthenticatedUser actor) {
+        UserSummary created = commands.create(actor.id(), actor.deptId(),
+                request.username(), request.password(), request.nickname(), request.deptId());
+        return ResponseEntity.created(URI.create("/api/v1/admin/users/" + created.id()))
+                .eTag(quoted(created.version())).body(created);
     }
 
     @PatchMapping("/{id}")
@@ -106,31 +109,36 @@ public class AdminUserController {
     @Audit(module = "user", action = "update", targetType = "user", targetId = "#id", detail = true)
     public ResponseEntity<UserSummary> update(@PathVariable UUID id,
                                               @RequestHeader(name = "If-Match", required = false) String ifMatch,
-                                              @Valid @RequestBody UpdateUserRequest request) {
+                                              @Valid @RequestBody UpdateUserRequest request,
+                                              @AuthenticationPrincipal AuthenticatedUser actor) {
         long expected = parseIfMatch(ifMatch);
-        UserSummary updated = commands.update(id, expected, request.nickname(), request.deptId(), request.status());
-        return ResponseEntity.ok().eTag(quoted(commands.currentVersion(id))).body(updated);
+        UserSummary updated = commands.update(actor.id(), actor.deptId(),
+                id, expected, request.nickname(), request.deptId(), request.status());
+        return ResponseEntity.ok().eTag(quoted(updated.version())).body(updated);
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).SYSTEM_USER_DELETE.code)")
     @Audit(module = "user", action = "delete", targetType = "user", targetId = "#id", detail = true)
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        commands.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable UUID id,
+                                       @AuthenticationPrincipal AuthenticatedUser actor) {
+        commands.delete(actor.id(), actor.deptId(), id);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/reset-password")
     @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).SYSTEM_USER_RESET_PASSWORD.code)")
     @Audit(module = "user", action = "reset-password", targetType = "user", targetId = "#id", detail = true)
-    public ResetPasswordResponse resetPassword(@PathVariable UUID id) {
-        return new ResetPasswordResponse(commands.resetPassword(id));
+    public ResetPasswordResponse resetPassword(@PathVariable UUID id,
+                                               @AuthenticationPrincipal AuthenticatedUser actor) {
+        return new ResetPasswordResponse(commands.resetPassword(actor.id(), actor.deptId(), id));
     }
 
     @GetMapping("/{id}/roles")
     @PreAuthorize("hasAuthority(T(xyz.byqy.vane.iam.domain.PermissionCatalog).SYSTEM_USER.code)")
-    public RoleIdsResponse roles(@PathVariable UUID id) {
-        return new RoleIdsResponse(userRoles.roleIdsOf(id));
+    public RoleIdsResponse roles(@PathVariable UUID id,
+                                 @AuthenticationPrincipal AuthenticatedUser actor) {
+        return new RoleIdsResponse(userRoles.roleIdsOf(actor.id(), actor.deptId(), id));
     }
 
     @PutMapping("/{id}/roles")
@@ -139,8 +147,8 @@ public class AdminUserController {
     public ResponseEntity<Void> assignRoles(@PathVariable UUID id,
                                             @Valid @RequestBody RoleIdsRequest request,
                                             @AuthenticationPrincipal AuthenticatedUser actor) {
-        var beforeRoles = userRoles.roleIdsOf(id);
-        userRoles.replaceRoles(id, request.roleIds(), actor == null ? null : actor.id());
+        var beforeRoles = userRoles.roleIdsOf(actor.id(), actor.deptId(), id);
+        userRoles.replaceRoles(actor.id(), actor.deptId(), id, request.roleIds());
         AuditContext.record(Map.of("roleIds", beforeRoles), Map.of("roleIds", request.roleIds()), "roleIds");
         return ResponseEntity.noContent().build();
     }

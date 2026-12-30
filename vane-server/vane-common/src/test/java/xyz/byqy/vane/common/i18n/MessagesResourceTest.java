@@ -67,6 +67,21 @@ class MessagesResourceTest {
         }
     }
 
+    @Test
+    void everyCommonErrorAndProblemTypeHasChineseMessage() throws IOException {
+        Properties zhCn = load(bundles().get(ZH_CN));
+        for (xyz.byqy.vane.common.error.CommonErrors error : xyz.byqy.vane.common.error.CommonErrors.values()) {
+            assertThat(zhCn.getProperty(error.detailKey()))
+                    .as("缺少错误码文案：%s (%s)", error.code(), error.detailKey())
+                    .isNotBlank();
+        }
+        for (xyz.byqy.vane.common.error.ProblemType type : xyz.byqy.vane.common.error.ProblemType.values()) {
+            assertThat(zhCn.getProperty(type.titleKey()))
+                    .as("缺少 ProblemType 标题文案：%s (%s)", type.name(), type.titleKey())
+                    .isNotBlank();
+        }
+    }
+
     private static Map<String, Path> bundles() throws IOException {
         var url = MessagesResourceTest.class.getClassLoader().getResource("i18n");
         assertThat(url).isNotNull();

@@ -21,7 +21,7 @@ public class AgentCapabilityController {
     }
 
     @GetMapping("/capabilities")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@adminAccess.isAdminOrService(authentication)")
     public CapabilityManifest capabilities() {
         return builder.build();
     }

@@ -48,6 +48,7 @@ public class BearerAuthenticationFilter extends OncePerRequestFilter {
         String token = header.substring(PREFIX.length()).trim();
         var user = authService.authenticate(token);
         if (user.isEmpty()) {
+            response.setHeader("WWW-Authenticate", "Bearer");
             problemWriter.write(request, response, CommonErrors.AUTH_TOKEN_INVALID);
             return;
         }
@@ -59,7 +60,12 @@ public class BearerAuthenticationFilter extends OncePerRequestFilter {
                 new AuthenticatedUser(principal.getId(), principal.getUsername(), principal.getDeptId()),
                 null, authorities);
         SecurityContextHolder.getContext().setAuthentication(authentication);
-        chain.doFilter(request, response);
+        org.slf4j.MDC.put("userId", principal.getId().toString());
+        try {
+            chain.doFilter(request, response);
+        } finally {
+            org.slf4j.MDC.remove("userId");
+        }
     }
 }
 

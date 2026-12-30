@@ -139,6 +139,47 @@ public class SmsCampaignRepository {
         return exists != null && exists > 0;
     }
 
+    /** 批量查询已退订的号码哈希（避免群发导入时逐行查库）。 */
+    public java.util.Set<String> findOptedOutHashes(java.util.Collection<String> hashes) {
+        java.util.Set<String> result = new java.util.HashSet<>();
+        if (hashes == null || hashes.isEmpty()) {
+            return result;
+        }
+        List<String> list = new java.util.ArrayList<>(hashes);
+        for (int i = 0; i < list.size(); i += 1000) {
+            List<String> chunk = list.subList(i, Math.min(i + 1000, list.size()));
+            String placeholders = String.join(", ", chunk.stream().map(x -> "?").toList());
+            result.addAll(jdbc.queryForList(
+                    "select phone_hash from sys_sms_optout where scope in ('ALL', 'MARKETING') and phone_hash in ("
+                            + placeholders + ")",
+                    String.class, chunk.toArray()));
+        }
+        return result;
+    }
+
+    /** 批量查询活动中已存在的收件人号码（避免群发导入时逐行查库）。 */
+    public java.util.Set<String> findExistingPhones(UUID campaignId, java.util.Collection<String> phones) {
+        java.util.Set<String> result = new java.util.HashSet<>();
+        if (phones == null || phones.isEmpty()) {
+            return result;
+        }
+        List<String> list = new java.util.ArrayList<>(phones);
+        for (int i = 0; i < list.size(); i += 1000) {
+            List<String> chunk = list.subList(i, Math.min(i + 1000, list.size()));
+            String placeholders = String.join(", ", chunk.stream().map(x -> "?").toList());
+            Object[] args = new Object[chunk.size() + 1];
+            args[0] = campaignId;
+            for (int j = 0; j < chunk.size(); j++) {
+                args[j + 1] = chunk.get(j);
+            }
+            result.addAll(jdbc.queryForList(
+                    "select phone_e164 from sys_sms_recipient where campaign_id = ? and phone_e164 in ("
+                            + placeholders + ")",
+                    String.class, args));
+        }
+        return result;
+    }
+
     public void markRecipient(UUID id, String status, String providerMessageId, String errorCode, int attempts) {
         jdbc.update("""
                 update sys_sms_recipient

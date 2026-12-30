@@ -155,11 +155,17 @@ public class SmsCampaignService {
             throw new ApiException(CommonErrors.SMS_CAMPAIGN_STATE_INVALID);
         }
         Parsed parsed = parse(reader);
+        List<String> candidatePhones = parsed.rows().stream()
+                .map(ParsedRow::phoneE164)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        Set<String> existingPhones = campaigns.findExistingPhones(campaignId, candidatePhones);
         List<RecipientInsert> inserts = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (ParsedRow row : parsed.rows()) {
             if (row.phoneE164() == null || !seen.add(row.phoneE164())
-                    || campaigns.recipientExists(campaignId, row.phoneE164())) {
+                    || existingPhones.contains(row.phoneE164())) {
                 continue;
             }
             String status = row.errorCode() == null ? (row.optedOut() ? "OPTOUT" : "PENDING") : "INVALID";
@@ -174,13 +180,8 @@ public class SmsCampaignService {
     }
 
     private Parsed parse(Reader reader) {
-        List<ParsedRow> rows = new ArrayList<>();
-        int valid = 0;
-        int invalid = 0;
-        int duplicates = 0;
-        int optedOut = 0;
-        List<ImportError> errors = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
+        List<ParsedRow> rawRows = new ArrayList<>();
+        Set<String> candidateHashes = new HashSet<>();
         try (BufferedReader buffered = new BufferedReader(reader)) {
             String line;
             int lineNumber = 0;
@@ -196,26 +197,49 @@ public class SmsCampaignService {
                     continue;
                 }
                 header = false;
-                if (rows.size() >= MAX_IMPORT_ROWS) {
+                if (rawRows.size() >= MAX_IMPORT_ROWS) {
                     throw new ApiException(CommonErrors.VALIDATION_FAILED);
                 }
                 String rawPhone = cells.isEmpty() ? null : cells.get(0).strip();
                 String paramsJson = cells.size() > 1 && !cells.get(1).isBlank() ? cells.get(1).strip() : "{}";
                 ParsedRow row = validateRow(lineNumber, rawPhone, paramsJson);
-                if (row.errorCode() != null) {
-                    invalid++;
-                    errors.add(new ImportError(lineNumber, rawPhone, row.errorCode()));
-                } else if (!seen.add(row.phoneE164())) {
-                    duplicates++;
-                } else if (row.optedOut()) {
-                    optedOut++;
-                } else {
-                    valid++;
+                if (row.errorCode() == null && row.phoneE164() != null) {
+                    candidateHashes.add(sha256(row.phoneE164()));
                 }
-                rows.add(row);
+                rawRows.add(row);
             }
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);
+        }
+
+        Set<String> optedOutHashes = candidateHashes.isEmpty()
+                ? Set.of()
+                : campaigns.findOptedOutHashes(candidateHashes);
+        List<ParsedRow> rows = new ArrayList<>(rawRows.size());
+        int valid = 0;
+        int invalid = 0;
+        int duplicates = 0;
+        int optedOut = 0;
+        List<ImportError> errors = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (ParsedRow raw : rawRows) {
+            boolean isOptedOut = raw.errorCode() == null && raw.phoneE164() != null
+                    && optedOutHashes.contains(sha256(raw.phoneE164()));
+            ParsedRow row = isOptedOut == raw.optedOut()
+                    ? raw
+                    : new ParsedRow(raw.phoneE164(), raw.countryCode(), raw.paramsJson(),
+                            raw.sourceLine(), raw.errorCode(), isOptedOut);
+            if (row.errorCode() != null) {
+                invalid++;
+                errors.add(new ImportError(row.sourceLine(), row.phoneE164(), row.errorCode()));
+            } else if (!seen.add(row.phoneE164())) {
+                duplicates++;
+            } else if (row.optedOut()) {
+                optedOut++;
+            } else {
+                valid++;
+            }
+            rows.add(row);
         }
         return new Parsed(rows, new ImportResult(rows.size(), valid, invalid, duplicates, optedOut, errors));
     }
@@ -231,9 +255,8 @@ public class SmsCampaignService {
         }
         try {
             SmsPhoneValidator.NormalizedPhone phone = phones.normalize(rawPhone);
-            boolean optedOut = campaigns.isOptedOut(sha256(phone.e164()));
             return new ParsedRow(phone.e164(), phone.countryCode(), json.writeValueAsString(params), line,
-                    null, optedOut);
+                    null, false);
         } catch (ApiException ex) {
             return new ParsedRow(rawPhone, null, paramsJson, line, ex.errorCode().code(), false);
         }

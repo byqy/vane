@@ -58,9 +58,6 @@ public class IamUser extends AuditableEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
-
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -132,6 +129,7 @@ public class IamUser extends AuditableEntity {
 
     public void clearLock() {
         this.lockedUntil = null;
+        this.updatedAt = Instant.now();
     }
 
     public void markLoggedIn(Instant when) {

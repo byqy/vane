@@ -68,7 +68,8 @@ class VaneIntegrationTest {
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
-        registry.add("vane.auth.token-store", () -> "memory");
+        // 使用真实 Valkey 容器覆盖生产默认的 Redis 认证存储
+        registry.add("vane.auth.token-store", () -> "redis");
         registry.add("spring.data.redis.host", valkey::getHost);
         registry.add("spring.data.redis.port", () -> valkey.getMappedPort(6379));
         // 仅测试用的 32 字节零值主密钥
@@ -140,9 +141,9 @@ class VaneIntegrationTest {
     @Test
     void seedDataMatchesDocs() {
         assertThat(count("iam_role where builtin")).isEqualTo(5);
-        assertThat(xyz.byqy.vane.iam.domain.PermissionCatalog.all()).hasSize(93);
+        assertThat(xyz.byqy.vane.iam.domain.PermissionCatalog.all()).hasSize(97);
         assertThat(count("iam_role_permission ur join iam_role r on r.id = ur.role_id where r.builtin"))
-                .isEqualTo(223);
+                .isEqualTo(231);
         assertThat(count("sys_config")).isEqualTo(23);
         assertThat(count("sys_dict_type where deleted_at is null")).isEqualTo(6);
         assertThat(count("sys_message_template where channel = 'EMAIL'")).isEqualTo(2);
@@ -962,9 +963,20 @@ class VaneIntegrationTest {
         assertThat(jobId).as("短信群发 worker 任务应已由 V13 种子创建").isNotNull();
         assertThat(post("/api/v1/admin/jobs/" + jobId + "/run", Map.of(), token).statusCode()).isEqualTo(202);
 
-        HttpResponse<String> campaign = get("/api/v1/admin/sms/campaigns/" + campaignId, token);
-        assertThat(campaign.statusCode()).withFailMessage("body: %s", campaign.body()).isEqualTo(200);
-        assertThat(JSON.readTree(campaign.body()).path("status").asString()).isEqualTo("DONE");
+        // runNow 已改为异步提交到调度线程池，轮询等待活动完成（最长 5 秒）
+        HttpResponse<String> campaign = null;
+        String status = null;
+        long deadline = System.currentTimeMillis() + 5000;
+        while (System.currentTimeMillis() < deadline) {
+            campaign = get("/api/v1/admin/sms/campaigns/" + campaignId, token);
+            assertThat(campaign.statusCode()).withFailMessage("body: %s", campaign.body()).isEqualTo(200);
+            status = JSON.readTree(campaign.body()).path("status").asString();
+            if ("DONE".equals(status)) {
+                break;
+            }
+            Thread.sleep(100);
+        }
+        assertThat(status).isEqualTo("DONE");
 
         HttpResponse<String> recipients = get(
                 "/api/v1/admin/sms/campaigns/" + campaignId + "/recipients?page%5Bsize%5D=10", token);
@@ -2265,8 +2277,10 @@ class VaneIntegrationTest {
         java.nio.file.Path snapshot = repositorySnapshot();
         assertThat(snapshot).withFailMessage("未找到契约快照 openapi/vane.json").exists();
 
-        String actual = JSON.writeValueAsString(normalizeContract(JSON.readTree(response.body())));
-        java.nio.file.Files.writeString(java.nio.file.Path.of("target", "openapi-actual.json"), actual,
+        JsonNode normalized = normalizeContract(JSON.readTree(response.body()));
+        String actual = JSON.writeValueAsString(normalized);
+        java.nio.file.Files.writeString(java.nio.file.Path.of("target", "openapi-actual.json"),
+                JSON.writerWithDefaultPrettyPrinter().writeValueAsString(normalized) + "\n",
                 java.nio.charset.StandardCharsets.UTF_8);
         String expected = JSON.writeValueAsString(normalizeContract(JSON.readTree(java.nio.file.Files.readString(snapshot,
                 java.nio.charset.StandardCharsets.UTF_8))));
@@ -2292,6 +2306,9 @@ class VaneIntegrationTest {
         java.nio.file.Path snapshot = repositorySnapshot("capabilities.json");
         assertThat(snapshot).withFailMessage("未找到能力清单快照 openapi/capabilities.json").exists();
         String actual = JSON.writeValueAsString(manifest);
+        java.nio.file.Files.writeString(java.nio.file.Path.of("target", "capabilities-actual.json"),
+                JSON.writerWithDefaultPrettyPrinter().writeValueAsString(manifest) + "\n",
+                java.nio.charset.StandardCharsets.UTF_8);
         String expected = JSON.writeValueAsString(JSON.readTree(java.nio.file.Files.readString(snapshot,
                 java.nio.charset.StandardCharsets.UTF_8)));
         assertThat(actual)
@@ -2649,7 +2666,24 @@ class VaneIntegrationTest {
         if (mutable instanceof tools.jackson.databind.node.ObjectNode objectNode) {
             objectNode.remove("servers");
         }
-        return mutable;
+        return sortObjectKeys(mutable);
+    }
+
+    /** 递归按字段名排序 JSON 对象，消除反射枚举属性（如 JsonNode）在不同 JVM 运行间的顺序抖动。 */
+    private JsonNode sortObjectKeys(JsonNode node) {
+        if (node instanceof tools.jackson.databind.node.ObjectNode objectNode) {
+            java.util.TreeMap<String, JsonNode> sorted = new java.util.TreeMap<>();
+            objectNode.properties().forEach(entry -> sorted.put(entry.getKey(), sortObjectKeys(entry.getValue())));
+            tools.jackson.databind.node.ObjectNode result = objectNode.objectNode();
+            sorted.forEach(result::set);
+            return result;
+        }
+        if (node instanceof tools.jackson.databind.node.ArrayNode arrayNode) {
+            tools.jackson.databind.node.ArrayNode result = arrayNode.arrayNode();
+            arrayNode.forEach(item -> result.add(sortObjectKeys(item)));
+            return result;
+        }
+        return node;
     }
 
     /** 从模块工作目录向上查找仓库根 openapi/ 目录下的快照文件。 */
