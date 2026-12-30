@@ -19,7 +19,7 @@
 - **内容体系**：公告、内容页、导航、轮播、文章/分类/标签/搜索，以及官网产品（图集 + 视频 + 特性）
 - **消息能力**：邮件（SMTP 服务商、模板、异步队列与重试）、短信（服务商、模板绑定、群发、回执与上行）
 - **审计**：操作日志与登录日志、字段级变更前后值、CSV 导出、保留期清理
-- **可复制**：文档先行（11 份分册 + 25 篇 ADR），表结构由 Flyway 单一来源管理
+- **可复制**：文档先行（11 份分册 + 34 篇 ADR），表结构由 Flyway 单一来源管理
 
 ## 架构
 
@@ -39,11 +39,11 @@
 
 ```text
 vane/
-├─ docs/             设计文档（11 份分册 + 25 篇 ADR）
-├─ db/migration/     Flyway 脚本（唯一建库来源）
+├─ docs/             设计文档（11 份分册 + 34 篇 ADR）
+├─ db/migration/     Flyway 脚本（唯一建库来源，V1–V24）
 ├─ vane-server/      后端（详见 vane-server/README.md）
 ├─ vane-web/         前端（详见 vane-web/README.md）
-├─ Dockerfile / vane-web/Dockerfile / nginx.conf
+├─ Dockerfile / vane-web/Dockerfile / vane-web/nginx.conf
 └─ docker-compose.yml   postgres + valkey + app + web
 ```
 
@@ -72,6 +72,12 @@ docker run -d --name vane-valkey -p 6379:6379 valkey/valkey:9
 # 2. 后端（先设置 JAVA_HOME 指向 JDK 25；数据库连接见 vane-server/README.md）
 cd vane-server
 .\mvnw.cmd -B -DskipTests package
+$env:DB_URL = 'jdbc:postgresql://localhost:55432/vane'
+$env:DB_USERNAME = 'postgres'
+$env:DB_PASSWORD = 'postgres'
+$env:AUTH_COOKIE_SECURE = 'false'
+# 生成并设置 MFA_SECRET_KEY（base64 编码的 32 字节随机值）
+$env:MFA_SECRET_KEY = [Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))
 java -jar vane-bootstrap\target\vane-bootstrap-0.1.0-SNAPSHOT.jar
 
 # 3. 前端
@@ -84,7 +90,9 @@ pnpm dev:portal    # 5175
 或用 Compose 一次拉起（`web` 暴露在 `${HTTP_PORT:-8080}`）：
 
 ```powershell
-Copy-Item .env.example .env    # 按需改密码与 MFA 密钥
+Copy-Item .env.example .env
+# 编辑 .env：填写强口令 DB_PASSWORD、VALKEY_PASSWORD 与 MFA_SECRET_KEY（openssl rand -base64 32）
+# 本机 HTTP 调试可将 AUTH_COOKIE_SECURE 设为 false；生产 HTTPS 保持 true
 docker compose up -d --build
 ```
 
@@ -102,7 +110,7 @@ docker compose up -d --build
 | [`docs/02`](docs/02-需求规格说明.md) | 角色、权限模型、功能需求与优先级 |
 | [`docs/03`](docs/03-HTTP语义与错误模型规范.md) | HTTP 契约：状态码、Problem Details、错误码 |
 | [`docs/05`](docs/05-数据模型与数据字典.md) | 表结构、索引、约束、迁移 |
-| [`docs/10-ADR/`](docs/10-ADR/README.md) | 25 篇架构决策记录 |
+| [`docs/10-ADR/`](docs/10-ADR/README.md) | 34 篇架构决策记录 |
 | [`vane-server/README.md`](vane-server/README.md) | 后端：模块、构建运行、配置、迁移、测试 |
 | [`vane-web/README.md`](vane-web/README.md) | 前端：结构、开发构建、测试、编码约定 |
 
@@ -111,7 +119,7 @@ docker compose up -d --build
 | 范围 | 要求 |
 |---|---|
 | 后端 | `mvnw test` 全绿；行覆盖率 ≥ 70%（聚合报告），新增代码 ≥ 80% |
-| 前端 | `pnpm -r typecheck` / `pnpm -r test` / `pnpm -r build` 全绿 |
+| 前端 | `pnpm -r typecheck` / `pnpm lint` / `pnpm test:coverage` / `pnpm -r build` 全绿（行覆盖率 ≥ 70%） |
 | 契约 | 错误码「一码一状态」、每码 20 语言文案齐备；不破坏 `docs/03` 契约 |
 
 ## 参与贡献

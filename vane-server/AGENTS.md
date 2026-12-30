@@ -53,7 +53,7 @@ Jackson 已升级到 **3.x**：`ObjectMapper` 在 `tools.jackson.databind`，`co
 - 不要自己拼错误 JSON，也不要捕获异常后返回 `{code,msg}`——统一由 `ApiExceptionHandler` / `ProblemDetailWriter` 输出。
 - 成功响应直接返回资源或 `{ items, page }`，不包 `data`。
 - 服务器错误**不得**返回堆栈、SQL、内部类名，只回 `traceId`。
-- 新增错误码必须：加枚举 → 加各支持语言文案（`vane-common/src/main/resources/i18n/messages*.properties`，20 份）→ 保持 code 唯一。
+- 新增错误码必须：加枚举 → 加各支持语言文案（`vane-common/src/main/resources/i18n/messages*.properties`，21 份：默认回退 + 20 语言）→ 保持 code 唯一。
 - 错误码必须声明**恢复指令** `ErrorAction`（`RETRY`/`FIX_PARAMS`/`ASK_USER`/`REFRESH_TOKEN`/`CONFLICT`），错误体会输出 `action` 与 `retryable`（ADR-030 语义层）；新增码不得漏填，`ErrorActionContractTest` 会拦截。
 - 幂等由 `IdempotencyFilter` + `IdempotencyInterceptor`（`vane-bootstrap/idempotency`）实现，键存 Valkey（`vane-system` 的 `RedisIdempotencyStore`，键前缀 `vane:idempotency:`）。**新增创建类接口无需改幂等代码**；改动适用范围要同时改 `IdempotencySupport.isEligible` 与 `docs/03` §8。
 - 代理自检：`scripts/agent-check.ps1`（只读，输出 JSON，退出码 0/1），改动契约层/语义层/执行层后应跑一次确认。
@@ -136,7 +136,7 @@ PostgreSQL 18 内置 `uuidv7()`；`citext` 扩展由 `V1` 创建。
 
 - `./mvnw -B test` 会生成 JaCoCo 报告；**判断门禁只看聚合报告** `vane-bootstrap/target/site/jacoco-aggregate/`，单模块报告不含集成测试对其他模块的覆盖。
 - 门禁脚本：`scripts/verify-coverage.ps1`（行 ≥ 70%，低于阈值退出码 1）。
-- 当前基线：行 85%、分支 62.2%；335 个测试 = 266 单元 + 69 集成（`VaneIntegrationTest`）。
+- 当前基线：见 `docs/09-测试与质量门禁.md` §9.1 / §13（Flyway 最新 `V23`）。
 
 ## 当前进度
 

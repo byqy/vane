@@ -30,7 +30,7 @@ vane-bootstrap     启动装配、配置、Flyway、打包（可执行 jar）
 | 依赖 | 版本 |
 |---|---|
 | Java | **25**（Temurin） |
-| Spring Boot | 4.1.1 |
+| Spring Boot | 4.1.2 |
 | Spring Framework / Security | 7.0.9 / 7.1.1 |
 | Hibernate | 7.4.5 |
 | PostgreSQL | 18（`uuidv7()`、`citext`） |
@@ -78,7 +78,8 @@ java -jar vane-bootstrap\target\vane-bootstrap-0.1.0-SNAPSHOT.jar
 | `AUTH_COOKIE_SECURE` | refresh Cookie 是否要求 HTTPS | `false` |
 | `MFA_SECRET_KEY` | MFA 主密钥（base64 32 字节） | 空 |
 | `FILE_ROOT` | 本地文件根目录 | `./data/files` |
-| `SPRING_MAIL_*` / `VANE_MAIL_FROM` | SMTP；未配置时邮件降级为日志 | 空 |
+| `VANE_SECRET_KEYS` / `VANE_SECRET_KEY_ACTIVE` | 邮件/短信服务商凭据 AES-256-GCM 密钥环 | 空 |
+| `VANE_SMS_MODE` | 短信发送模式：`logging` / `vendor` | `logging` |
 
 数据库迁移的唯一来源是仓库根 `db/migration`：构建时由 `vane-bootstrap/pom.xml` 的 resources 配置拷到 jar 内的 `db/migration`，**不要在 `src/main/resources` 下复制副本**。
 
@@ -97,7 +98,7 @@ docker run -d --name vane-valkey -p 6379:6379 valkey/valkey:9
 
 ## 新增数据库迁移
 
-1. 在 `db/migration/` 新建 `V{n}__snake_case_desc.sql`（当前最新为 `V19`）。
+1. 在 `db/migration/` 新建 `V{n}__snake_case_desc.sql`（当前最新为 `V23`）。
 2. **不得修改已执行过的脚本**；破坏性变更走「加列 → 双写 → 迁移 → 删列」。
 3. 应用启动时自动执行；已验证脚本的版本号记录在 `flyway_schema_history`。
 4. 集成测试里断言迁移总数（`VaneIntegrationTest#migrationsRunAndAllSucceed`），新增脚本后同步更新期望值。
@@ -118,7 +119,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify-coverage.ps1   # 行�
 ```
 
 - 覆盖率只认聚合报告：`vane-bootstrap/target/site/jacoco-aggregate/jacoco.csv`。
-- 当前基线：**89** 个测试（64 单元 + 25 集成），聚合行覆盖率 **84.2%**、分支 56.9%。
+- 当前基线：见 `docs/09-测试与质量门禁.md` §9.1 / §13。
 - 集成测试依赖 Docker；Docker Desktop 未启动会报 `Could not find a valid Docker environment`（这是环境问题，不是代码问题）。
 
 时间相关逻辑注入 `Clock`，不要依赖真实时间；测试数据用构造器生成，不依赖生产数据。
@@ -128,7 +129,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify-coverage.ps1   # 行�
 - 前缀：`/api/v1/auth/**`、`/api/v1/admin/**`、`/api/v1/portal/**`、`/api/v1/public/**`、`/api/v1/files/**`。
 - 成功响应直接返回资源或 `{ items, page }`，不包 `data`；创建返回 `201` + `Location`，删除返回 `204`。
 - 错误一律 RFC 9457 Problem Details：`type / title / status / detail / instance / code / traceId`，`Content-Type: application/problem+json`；`X-Request-Id` 与 `traceId` 一致。
-- 业务错误统一 `throw new ApiException(CommonErrors.XXX)`；新增错误码要注册、补各支持语言文案（`vane-common/src/main/resources/i18n/messages*.properties`，共 20 份）并保持「一码一状态」。
+- 业务错误统一 `throw new ApiException(CommonErrors.XXX)`；新增错误码要注册、补各支持语言文案（`vane-common/src/main/resources/i18n/messages*.properties`，共 21 份：默认回退 + 20 语言）并保持「一码一状态」。
 - 语言由 `Accept-Language` 决定，文案经 `MessageResolver` 解析，禁止硬编码中文。
 - 分页参数 `page[number]` + `page[size]`，单页上限 100。
 

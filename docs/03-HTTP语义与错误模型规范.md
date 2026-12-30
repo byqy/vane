@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.36（草案） |
+| 版本 | v0.37（草案） |
 | 状态 | 待评审 |
 | 效力 | HTTP 语义、响应模型、错误码、分页与序列化的唯一详细规范；摘要见 [01 基线](01-技术栈与规范基线.md) §8 |
 | 上游 | [01 技术栈与规范基线](01-技术栈与规范基线.md)、[需求设计总纲](需求设计总纲.md) |
@@ -684,14 +684,14 @@ access 令牌只存内存，**不得**写入 `localStorage`、`sessionStorage` �
 `status`、`errorCode`、`attempts`、`durationMs`、`traceId`、`createdAt`、`sentAt`。
 不返回完整收件人地址、收件人密文、渲染变量与任何凭据。
 
-### 20.5 兼容调整
-
-- `POST /admin/message-templates/{code}/send` 改为调用邮件服务入队，成功返回 **202**（不再是 200）。
-- `GET /admin/message-templates` 与 `PATCH /admin/message-templates/{id}` 权限为 `ops:mail` 或 `ops:sms`（短信页管理 SMS 模板；邮件页只管理 EMAIL 模板）。
-
 ### 20.4 保留期
 
 发送日志默认保留 180 天，由 `mail-log-retention` 任务清理（07 §10）。
+
+### 20.5 模板发送与权限约定
+
+- `POST /admin/message-templates/{code}/send` 调用邮件服务入队，成功返回 **202**。
+- `GET /admin/message-templates` 与 `PATCH /admin/message-templates/{id}` 权限为 `ops:mail` 或 `ops:sms`（短信页管理 SMS 模板；邮件页管理 EMAIL 模板）。
 
 ## 21. 编号规则接口（ADM-07 / ADR-033）
 

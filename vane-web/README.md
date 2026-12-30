@@ -4,7 +4,7 @@ vane 的前端工程：pnpm workspace，包含「后台管理端 + 前台门户�
 
 | 应用 | 包名 | 访问地址 | 说明 |
 |---|---|---|---|
-| 后台管理端 | `@vane/admin` | `http://localhost:5174/admin/` | Element Plus，18 个业务菜单，登录后由 `/auth/me` 下发菜单 |
+| 后台管理端 | `@vane/admin` | `http://localhost:5174/admin/` | Element Plus，22 个业务菜单，登录后由 `/auth/me` 下发菜单 |
 | 前台门户端 | `@vane/portal` | `http://localhost:5175/` | 无 UI 框架，导航/轮播/公告/内容页/文章来自 `/api/v1/public/*` |
 | 共享包 | `@vane/shared` | — | 请求封装、Problem Details 解析、类型、20 种语言文案 |
 
@@ -13,14 +13,14 @@ vane 的前端工程：pnpm workspace，包含「后台管理端 + 前台门户�
 | 依赖 | 版本 |
 |---|---|
 | Vue | 3.5.44 |
-| Vite | 8.3.4（Rolldown） |
+| Vite | 8.3.5（Rolldown） |
 | TypeScript | 7.0.2 |
 | Vue Router | 5.4.0 |
 | Pinia | 4.1.0 |
 | Element Plus（仅 admin） | 2.14.7 |
-| vue-i18n | 11.4.14 |
+| vue-i18n | 11.4.16 |
 | axios（仅 shared） | 1.20.0 |
-| Vitest / jsdom / @vue/test-utils | 3.2.7 / 27 / 2.4.6 |
+| Vitest / jsdom / @vue/test-utils | 5.0.5 / 30.1.3 / 2.4.6 |
 
 Node **26**、pnpm **12**（`packageManager: pnpm@12.14.0`）。版本基线以 `docs/01` 为准，新增依赖先提 ADR。
 
@@ -112,7 +112,7 @@ pnpm -r build
 | admin | ≈ 1.24 MB | ≈ 178 KB |
 | portal | ≈ 521 KB | ≈ 5 KB |
 
-部署形态（`nginx.conf`）：`/` → 门户、`/admin/` → 后台、`/api/` → 反代后端、`/actuator/` 返回 404。
+部署形态（`vane-web/nginx.conf`）：`/` → 门户、`/admin/` → 后台、`/sitemap.xml` 与 `/robots.txt` 与 `/api/` → 反代后端、`/actuator/` 返回 404。
 
 ## 测试与检查
 
@@ -122,7 +122,7 @@ pnpm -r test         # shared + portal + admin
 pnpm --filter @vane/admin test
 ```
 
-当前基线：**171** 个测试（shared 27 + portal 18 + admin 126）。新增页面需覆盖「加载态 / 空态 / 错误态」，组件测试优先验证交互与请求参数，不做快照。
+当前基线见 `docs/09-测试与质量门禁.md`（另含 `pnpm e2e` Playwright 冒烟用例）。新增页面需覆盖「加载态 / 空态 / 错误态」，组件测试优先验证交互与请求参数，不做快照。
 
 ## 编码约定（摘要）
 
@@ -130,7 +130,7 @@ pnpm --filter @vane/admin test
 
 1. **所有请求走 `@vane/shared` 的 `http`**，禁止组件里直接用 axios，否则丢语言头、traceId 与刷新逻辑。
 2. **access 令牌只存内存**，不得写 localStorage / sessionStorage / Cookie；刷新页面靠 refresh Cookie 恢复。
-3. **文案入仓库**：所有界面文案加到 `packages/shared/src/i18n.ts` 的 zh/en 两份键集，模板里用 `t('...')`，不硬编码中文；两份键集有测试保证一致。
+3. **文案入仓库**：所有界面文案加到 `packages/shared/src/locales/<locale>.ts`（20 种语言），模板里用 `t('...')`，不硬编码中文；键集合有测试保证一致。
 4. **菜单由后端下发**（`/auth/me` 的 `menus`），前端不硬编码导航；未实现的路径走占位页。
 5. **错误提示用 `problemOf(e)`** 取 Problem Details，展示 `detail`，必要时附 `traceId`。
 6. **接口类型集中在 `shared/src/types.ts`**，不在页面里重复定义。
@@ -153,7 +153,7 @@ admin 使用 `unplugin-vue-components` + `unplugin-auto-import` 的 `ElementPlus
 | 限制 | 说明 |
 |---|---|
 | `vue-tsc` 不可用 | 与 TypeScript 7 不兼容，类型检查用 `tsc --noEmit`，`.vue` 模板暂不做类型检查 |
-| Playwright E2E | 未接入（浏览器二进制下载受限） |
+| Playwright E2E | 已接入（`pnpm e2e`，见 `vane-web/e2e/`） |
 | 前端无权限判断的安全职责 | 前端只做展示层过滤，权限判定只认服务端 |
 
 

@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.8（草案） |
+| 版本 | v0.9（草案） |
 | 状态 | 待评审 |
 | 效力 | 在本仓库动手时的操作约定：构建、验证、契约快照、自检与常见坑；与 [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md) 冲突时以那两册为准 |
 | 上游 | [01 技术栈与规范基线](01-技术栈与规范基线.md)、[09 测试与质量门禁](09-测试与质量门禁.md)、[需求设计总纲](需求设计总纲.md) |
@@ -18,16 +18,15 @@
 ## 2. 环境准备
 
 ```powershell
-$env:JAVA_HOME = 'C:\Users\byqy\.jdks\temurin-25.0.3'   # JDK 25，缺省会误用 JDK 21
-cd D:\ProgramData\Code\byqy\tby
+$env:JAVA_HOME = '<JDK 25 安装目录>'   # JDK 25，缺省会误用 JDK 21
+cd <仓库根目录>
 ```
 
-本地依赖：PostgreSQL 18（`vane-pg`）、Valkey（`vane-valkey`），均为容器；`DB_URL` / `DB_USERNAME` / `DB_PASSWORD` 默认 `jdbc:postgresql://localhost:5432/vane`、`postgres`。
+本地依赖：PostgreSQL 18（`vane-postgres-1`）、Valkey（`vane-valkey-1`），均为容器；`DB_URL` / `DB_USERNAME` / `DB_PASSWORD` 默认 `jdbc:postgresql://localhost:5432/vane`、`vane`。
 
 服务账号与凭据：
 
-- 服务账号 `agent-ops`：服务角色、23 个权限、**无删除权限**；凭据在 `C:\Users\byqy\.dsh\vane-agent-credentials.json`，也是 `scripts\agent-check.ps1` 的 `-CredentialsFile` 默认值。
-- 代理 Skill 在 OpenViking：`viking://user/default/skills/vane-operator`。
+- 服务账号（可选，供自动化自检）：建议创建服务角色且不含删除权限；凭据文件路径通过 `scripts\agent-check.ps1 -CredentialsFile <凭据文件路径>` 指定（默认 `$env:USERPROFILE\.dsh\vane-agent-credentials.json`）。
 
 ## 3. 常用命令
 
