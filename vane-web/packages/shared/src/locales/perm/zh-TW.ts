@@ -56,5 +56,9 @@ const message = {
   "perm.ops.sms.optout": "退訂名單",
   "perm.content.product": "產品管理",
   "perm.content.product.media": "產品媒體維護",
+  "perm.content.product.create": "新增產品",
+  "perm.content.product.update": "編輯產品",
+  "perm.content.product.publish": "發佈產品",
+  "perm.content.product.delete": "刪除產品"
 }
 export default message

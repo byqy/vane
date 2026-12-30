@@ -56,5 +56,9 @@ const message = {
   "perm.ops.sms.optout": "Daftar berhenti berlangganan",
   "perm.content.product": "Manajemen produk",
   "perm.content.product.media": "Pemeliharaan media produk",
+  "perm.content.product.create": "Buat produk",
+  "perm.content.product.update": "Edit produk",
+  "perm.content.product.publish": "Publikasikan produk",
+  "perm.content.product.delete": "Hapus produk"
 }
 export default message

@@ -692,6 +692,10 @@ const message = {
   "portal.account.closeAccount": "Удалить аккаунт",
   "portal.account.closeHint": "Введите имя пользователя {username} и текущий пароль для подтверждения",
   "portal.account.closeConfirmLabel": "Введите имя пользователя для подтверждения",
+  "errors.forbidden": "Недостаточно прав для доступа к этой странице",
+  "common.back": "Назад",
+  "login.mfaCode": "Код 2FA или код восстановления",
+  "depts.codePlaceholder": "напр., BRANCH"
 } as Record<string, string>
 
 export default message

@@ -692,6 +692,10 @@ const message = {
   "portal.account.closeAccount": "Xóa tài khoản",
   "portal.account.closeHint": "Nhập tên đăng nhập {username} và mật khẩu hiện tại để xác nhận",
   "portal.account.closeConfirmLabel": "Nhập tên đăng nhập để xác nhận",
+  "errors.forbidden": "Bạn không có quyền truy cập trang này",
+  "common.back": "Quay lại",
+  "login.mfaCode": "Mã 2FA hoặc mã khôi phục",
+  "depts.codePlaceholder": "vd: BRANCH"
 } as Record<string, string>
 
 export default message

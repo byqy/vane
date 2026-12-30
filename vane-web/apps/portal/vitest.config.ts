@@ -6,6 +6,12 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.spec.ts'],
-    restoreMocks: true
+    restoreMocks: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,vue}'],
+      exclude: ['src/**/*.spec.ts', 'src/main.ts', 'src/**/*.d.ts'],
+      thresholds: { lines: 70 }
+    }
   }
 })

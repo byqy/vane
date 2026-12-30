@@ -2,7 +2,10 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { downloadFile, formatDateTime, http, languageName, locales, problemOf } from '@vane/shared'
+import { downloadFile, formatDateTime, http, locales, problemOf } from '@vane/shared'
+import SmsConfigDialogs from '../components/sms/SmsConfigDialogs.vue'
+import SmsCampaignDialogs from '../components/sms/SmsCampaignDialogs.vue'
+import SmsAuxDialogs from '../components/sms/SmsAuxDialogs.vue'
 import type {
   MessageTemplateView,
   SmsBindingView,
@@ -28,14 +31,11 @@ interface SmsTemplate {
 
 const { t, locale } = useI18n()
 const tab = ref('templates')
-const countries = ['CN', 'HK', 'MO', 'TW', 'SG', 'MY', 'TH', 'VN', 'ID', 'PH']
-const providerTypes = ['ALIYUN', 'TENCENT', 'GENERIC_HTTP']
 const providerFields: Record<string, string[]> = {
   ALIYUN: ['accessKeyId', 'accessKeySecret', 'regionId'],
   TENCENT: ['secretId', 'secretKey', 'sdkAppId', 'region'],
   GENERIC_HTTP: ['url']
 }
-const statuses = ['ACTIVE', 'DISABLED']
 
 function showError(e: unknown, fallback: string): void {
   ElMessage.error(problemOf(e)?.detail ?? fallback)
@@ -137,7 +137,7 @@ function openTest(code: string): void {
 }
 
 async function submitTest(): Promise<void> {
-  let variables: Record<string, string> = {}
+  let variables: Record<string, string>
   try {
     variables = JSON.parse(testForm.variables || '{}')
   } catch {
@@ -310,7 +310,7 @@ async function submitBindings(): Promise<void> {
   }
   const rows = []
   for (const row of bindingRows.value) {
-    let paramMapping: Record<string, string> = {}
+    let paramMapping: Record<string, string>
     try {
       paramMapping = JSON.parse(row.paramMapping || '{}')
     } catch {
@@ -667,10 +667,6 @@ async function loadSmsTemplates(): Promise<void> {
   }
 }
 
-function localeName(code: string): string {
-  return languageName(code, locale.value)
-}
-
 function openTemplateEdit(template: MessageTemplateView): void {
   editingTemplateId.value = template.id
   const existing = new Map(template.translations.map((item) => [item.locale, item]))
@@ -827,7 +823,7 @@ onMounted(loadSmsTemplates)
               <template #default="{ row }">{{ row.sent }} / {{ row.total }}（{{ row.failed }}）</template>
             </el-table-column>
             <el-table-column :label="t('sms.time')" min-width="170">
-              <template #default="{ row }">{{ row.createdAt ? formatDateTime(row.createdAt) : '—' }}</template>
+              <template #default="{ row }">{{ row.createdAt ? formatDateTime(row.createdAt, locale) : '—' }}</template>
             </el-table-column>
             <el-table-column :label="t('common.actions')" width="330" fixed="right">
               <template #default="{ row }">
@@ -860,7 +856,9 @@ onMounted(loadSmsTemplates)
             <el-button type="primary" @click="loadLogs">{{ t('common.search') }}</el-button>
           </div>
           <el-table v-loading="logsLoading" :data="logs.items" stripe>
-            <el-table-column prop="createdAt" :label="t('sms.time')" min-width="170" />
+            <el-table-column :label="t('sms.time')" min-width="170">
+              <template #default="{ row }">{{ row.createdAt ? formatDateTime(row.createdAt, locale) : '—' }}</template>
+            </el-table-column>
             <el-table-column prop="templateCode" :label="t('sms.templateCode')" min-width="150" />
             <el-table-column prop="phoneMasked" :label="t('sms.phone')" min-width="140" />
             <el-table-column prop="providerCode" :label="t('sms.provider')" min-width="130" />
@@ -908,7 +906,7 @@ onMounted(loadSmsTemplates)
             <el-table-column prop="source" :label="t('sms.source')" width="120" />
             <el-table-column prop="reason" :label="t('sms.reason')" min-width="180" />
             <el-table-column :label="t('sms.time')" min-width="170">
-              <template #default="{ row }">{{ row.createdAt ? formatDateTime(row.createdAt) : '—' }}</template>
+              <template #default="{ row }">{{ row.createdAt ? formatDateTime(row.createdAt, locale) : '—' }}</template>
             </el-table-column>
             <el-table-column :label="t('common.actions')" width="100">
               <template #default="{ row }">
@@ -928,7 +926,7 @@ onMounted(loadSmsTemplates)
             <el-table-column prop="phoneMasked" :label="t('sms.phone')" min-width="140" />
             <el-table-column prop="content" :label="t('sms.content')" min-width="200" />
             <el-table-column :label="t('sms.receivedAt')" min-width="170">
-              <template #default="{ row }">{{ row.receivedAt ? formatDateTime(row.receivedAt) : '—' }}</template>
+              <template #default="{ row }">{{ row.receivedAt ? formatDateTime(row.receivedAt, locale) : '—' }}</template>
             </el-table-column>
             <el-table-column :label="t('sms.processed')" width="100">
               <template #default="{ row }">{{ row.processed ? t('common.yes') : t('common.no') }}</template>
@@ -941,187 +939,70 @@ onMounted(loadSmsTemplates)
       </el-tabs>
     </div>
 
-    <el-dialog v-model="providerDialog" :title="providerEditing ? t('sms.editProvider') : t('sms.createProvider')" width="620px">
-      <el-form label-width="130px">
-        <el-form-item :label="t('sms.code')">
-          <el-input v-model="providerForm.code" :disabled="providerEditing" placeholder="aliyun-cn" />
-        </el-form-item>
-        <el-form-item :label="t('sms.type')">
-          <el-select v-model="providerForm.type" :disabled="providerEditing" style="width: 220px">
-            <el-option v-for="item in providerTypes" :key="item" :label="item" :value="item" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('sms.name')"><el-input v-model="providerForm.name" /></el-form-item>
-        <el-form-item :label="t('sms.countries')">
-          <el-select v-model="providerForm.countries" multiple style="width: 100%">
-            <el-option v-for="item in countries" :key="item" :label="item" :value="item" />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-for="field in providerFields[providerForm.type] ?? []" :key="field" :label="field">
-          <el-input v-model="providerForm.config[field]" :placeholder="t('sms.secretHint')" show-password />
-        </el-form-item>
-        <el-form-item :label="t('sms.enabled')"><el-switch v-model="providerForm.enabled" /></el-form-item>
-        <el-form-item :label="t('sms.default')"><el-switch v-model="providerForm.isDefault" /></el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="providerDialog = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="submitProvider">{{ t('common.save') }}</el-button>
-      </template>
-    </el-dialog>
+    <SmsConfigDialogs
+      v-model:provider-dialog="providerDialog"
+      v-model:signature-dialog="signatureDialog"
+      v-model:binding-dialog="bindingDialog"
+      v-model:binding-template-id="bindingTemplateId"
+      v-model:test-dialog="testDialog"
+      :provider-editing="providerEditing"
+      :provider-form="providerForm"
+      :signature-editing="signatureEditing"
+      :signature-form="signatureForm"
+      :binding-rows="bindingRows"
+      :test-form="testForm"
+      :providers="providers"
+      :signatures="signatures"
+      :templates="templates"
+      @update:provider-form="Object.assign(providerForm, $event)"
+      @update:signature-form="Object.assign(signatureForm, $event)"
+      @update:test-form="Object.assign(testForm, $event)"
+      @submit-provider="submitProvider"
+      @submit-signature="submitSignature"
+      @load-binding-rows="loadBindingRows"
+      @add-binding-row="addBindingRow"
+      @remove-binding-row="(idx) => bindingRows.splice(idx, 1)"
+      @submit-bindings="submitBindings"
+      @submit-test="submitTest"
+    />
 
-    <el-dialog v-model="signatureDialog" :title="signatureEditing ? t('sms.editSignature') : t('sms.createSignature')" width="560px">
-      <el-form label-width="130px">
-        <el-form-item :label="t('sms.provider')">
-          <el-select v-model="signatureForm.providerCode" :disabled="signatureEditing" style="width: 240px">
-            <el-option v-for="item in providers" :key="item.code" :label="item.code" :value="item.code" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('sms.signName')"><el-input v-model="signatureForm.signName" /></el-form-item>
-        <el-form-item :label="t('sms.country')">
-          <el-select v-model="signatureForm.countryCode" style="width: 200px">
-            <el-option v-for="item in countries" :key="item" :label="item" :value="item" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('sms.locale')">
-          <el-select v-model="signatureForm.locale" style="width: 200px">
-            <el-option v-for="item in locales" :key="item" :label="languageName(item, locale)" :value="item" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('sms.status')">
-          <el-select v-model="signatureForm.status" style="width: 200px">
-            <el-option v-for="item in statuses" :key="item" :label="item" :value="item" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('sms.approvalStatus')"><el-input v-model="signatureForm.approvalStatus" /></el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="signatureDialog = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="submitSignature">{{ t('common.save') }}</el-button>
-      </template>
-    </el-dialog>
+    <SmsCampaignDialogs
+      v-model:campaign-dialog="campaignDialog"
+      v-model:import-dialog="importDialog"
+      v-model:recipients-dialog="recipientsDialog"
+      :campaign-form="campaignForm"
+      :templates="templates"
+      :providers="providers"
+      :import-preview="importPreview"
+      :recipients-loading="recipientsLoading"
+      :recipients="recipients"
+      @update:campaign-form="Object.assign(campaignForm, $event)"
+      @submit-campaign="submitCampaign"
+      @on-import-file="onImportFile"
+      @preview-import="previewImport"
+      @confirm-import="confirmImport"
+    />
 
-    <el-dialog v-model="bindingDialog" :title="t('sms.bindings')" width="900px">
-      <el-form label-width="110px">
-        <el-form-item :label="t('sms.template')">
-          <el-select v-model="bindingTemplateId" style="width: 320px" @change="loadBindingRows">
-            <el-option v-for="item in templates" :key="item.id" :label="item.code" :value="item.id" />
-          </el-select>
-        </el-form-item>
-      </el-form>
-      <el-table :data="bindingRows" size="small">
-        <el-table-column :label="t('sms.provider')" min-width="140">
-          <template #default="{ row }">
-            <el-select v-model="row.providerCode" size="small">
-              <el-option v-for="item in providers" :key="item.code" :label="item.code" :value="item.code" />
-            </el-select>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('sms.providerTemplateCode')" min-width="150">
-          <template #default="{ row }"><el-input v-model="row.providerTemplateCode" size="small" /></template>
-        </el-table-column>
-        <el-table-column :label="t('sms.signature')" min-width="140">
-          <template #default="{ row }">
-            <el-select v-model="row.signatureId" size="small" clearable>
-              <el-option v-for="item in signatures" :key="item.id" :label="item.signName" :value="item.id" />
-            </el-select>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('sms.country')" width="110">
-          <template #default="{ row }">
-            <el-select v-model="row.countryCode" size="small">
-              <el-option v-for="item in countries" :key="item" :label="item" :value="item" />
-            </el-select>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('sms.locale')" width="120">
-          <template #default="{ row }">
-            <el-select v-model="row.locale" size="small">
-              <el-option v-for="item in locales" :key="item" :label="languageName(item, locale)" :value="item" />
-            </el-select>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('sms.paramMapping')" min-width="150">
-          <template #default="{ row }"><el-input v-model="row.paramMapping" size="small" /></template>
-        </el-table-column>
-        <el-table-column width="70">
-          <template #default="{ $index }">
-            <el-button link type="danger" @click="bindingRows.splice($index, 1)">×</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <el-button style="margin-top: 8px" @click="addBindingRow">+ {{ t('sms.addRow') }}</el-button>
-      <template #footer>
-        <el-button @click="bindingDialog = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="submitBindings">{{ t('common.save') }}</el-button>
-      </template>
-    </el-dialog>
-
-    <el-dialog v-model="testDialog" :title="t('sms.testTitle')" width="560px">
-      <el-form label-width="120px">
-        <el-form-item :label="t('sms.phone')"><el-input v-model="testForm.phone" placeholder="+8613800138000" /></el-form-item>
-        <el-form-item :label="t('sms.signature')"><el-input v-model="testForm.signature" /></el-form-item>
-        <el-form-item :label="t('sms.templateCode')"><el-input v-model="testForm.templateCode" placeholder="SMS_123456" /></el-form-item>
-        <el-form-item :label="t('sms.variables')"><el-input v-model="testForm.variables" type="textarea" :rows="3" /></el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="testDialog = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="submitTest">{{ t('sms.testTitle') }}</el-button>
-      </template>
-    </el-dialog>
-    <el-dialog v-model="receiptDialog" :title="t('sms.receipts')" width="720px">
-      <el-table v-loading="receiptLoading" :data="receipts" size="small">
-        <el-table-column prop="status" :label="t('sms.receiptStatus')" width="120" />
-        <el-table-column prop="providerStatus" :label="t('sms.providerStatus')" min-width="140" />
-        <el-table-column :label="t('sms.time')" min-width="170">
-          <template #default="{ row }">
-            {{ row.occurredAt ? formatDateTime(row.occurredAt) : row.createdAt ? formatDateTime(row.createdAt) : '—' }}
-          </template>
-        </el-table-column>
-      </el-table>
-      <el-empty v-if="!receiptLoading && receipts.length === 0" :description="t('sms.noReceipts')" />
-    </el-dialog>
-
-    <el-dialog v-model="optoutDialog" :title="t('sms.createOptout')" width="520px">
-      <el-form label-width="110px">
-        <el-form-item :label="t('sms.phone')"><el-input v-model="optoutForm.phone" placeholder="+8613800138000" /></el-form-item>
-        <el-form-item :label="t('sms.scope')">
-          <el-select v-model="optoutForm.scope" style="width: 200px">
-            <el-option label="MARKETING" value="MARKETING" />
-            <el-option label="ALL" value="ALL" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('sms.reason')"><el-input v-model="optoutForm.reason" /></el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="optoutDialog = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="submitOptout">{{ t('common.save') }}</el-button>
-      </template>
-    </el-dialog>
-
-    <el-dialog v-model="templateVisible" :title="t('mail.editTemplate')" width="680px">
-      <p class="meta">{{ t('common.localeHint') }}</p>
-      <el-collapse>
-        <el-collapse-item v-for="(row, index) in templateForm.translations" :key="row.locale" :title="localeName(row.locale)">
-          <el-form label-position="top">
-            <el-form-item :label="t('mail.body')">
-              <el-input v-model="templateForm.translations[index].body" type="textarea" :rows="4" />
-            </el-form-item>
-          </el-form>
-        </el-collapse-item>
-      </el-collapse>
-      <template #footer>
-        <el-button @click="templateVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="submitTemplateEdit">{{ t('common.save') }}</el-button>
-      </template>
-    </el-dialog>
+    <SmsAuxDialogs
+      v-model:receipt-dialog="receiptDialog"
+      v-model:optout-dialog="optoutDialog"
+      v-model:template-visible="templateVisible"
+      :receipt-loading="receiptLoading"
+      :receipts="receipts"
+      :optout-form="optoutForm"
+      :template-translations="templateForm.translations"
+      @update:optout-form="Object.assign(optoutForm, $event)"
+      @submit-optout="submitOptout"
+      @submit-template-edit="submitTemplateEdit"
+    />
 
   </div>
 </template>
 
 <style scoped>
 .meta {
-  color: #6b7280;
-  font-size: 13px;
+  color: var(--vane-color-text-muted);
+  font-size: var(--vane-font-size-sm);
 }
 
 .toolbar {

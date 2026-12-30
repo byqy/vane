@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatDate } from '@vane/shared'
+import { formatDate, sanitizeHtml } from '@vane/shared'
 import { fetchPage, type PublicPageContent } from '../api'
 import { isNotFound, problemText } from '../problem'
 import { applyAboutSeo } from '../seo'
@@ -60,8 +60,7 @@ watch(locale, () => {
 
     <article v-else-if="page" class="card">
       <p v-if="page.summary" class="about-summary">{{ page.summary }}</p>
-      <!-- 正文由后台编辑，属于受控内容；此处直接渲染 HTML -->
-      <div v-if="page.body" class="rich-text" v-html="page.body" />
+      <div v-if="page.body" class="rich-text" v-html="sanitizeHtml(page.body)" />
       <p v-if="page.publishedAt" class="about-date">{{ formatDate(page.publishedAt, locale) }}</p>
     </article>
   </div>

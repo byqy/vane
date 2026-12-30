@@ -177,8 +177,30 @@ export async function resetPassword(payload: ResetPayload): Promise<void> {
   await http.post('/auth/password/reset', payload)
 }
 
-export async function login(username: string, password: string, rememberMe = true): Promise<SessionUser> {
+export interface LoginOutcome {
+  user?: SessionUser
+  mfaRequired?: boolean
+  mfaToken?: string
+}
+
+export async function login(username: string, password: string, rememberMe = true): Promise<LoginOutcome> {
   const { data } = await http.post<TokenResponse>('/auth/login', { username, password, rememberMe })
+  if (data.mfaToken && !data.accessToken) {
+    return { mfaRequired: true, mfaToken: data.mfaToken }
+  }
+  if (!data.accessToken) {
+    throw new Error('Missing accessToken')
+  }
+  tokenStore.set(data.accessToken)
+  const { data: me } = await http.get<SessionUser>('/auth/me')
+  return { user: me }
+}
+
+export async function verifyMfa(mfaToken: string, code: string): Promise<SessionUser> {
+  const { data } = await http.post<TokenResponse>('/auth/mfa/verify', { mfaToken, code })
+  if (!data.accessToken) {
+    throw new Error('Missing accessToken')
+  }
   tokenStore.set(data.accessToken)
   const { data: me } = await http.get<SessionUser>('/auth/me')
   return me
@@ -256,6 +278,10 @@ export async function restoreSession(): Promise<SessionUser | null> {
   }
   try {
     const { data } = await http.post<TokenResponse>('/auth/refresh', null)
+    if (!data.accessToken) {
+      tokenStore.set(null)
+      return null
+    }
     tokenStore.set(data.accessToken)
     const { data: me } = await http.get<SessionUser>('/auth/me')
     return me

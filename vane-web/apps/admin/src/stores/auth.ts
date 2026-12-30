@@ -14,8 +14,27 @@ export const useAuthStore = defineStore('auth', {
     menus: (state) => state.me?.menus ?? []
   },
   actions: {
-    async login(username: string, password: string, rememberMe = true): Promise<void> {
+    async login(
+      username: string,
+      password: string,
+      rememberMe = true
+    ): Promise<{ mfaRequired: boolean; mfaToken?: string }> {
       const { data } = await http.post<TokenResponse>('/auth/login', { username, password, rememberMe })
+      if (data.mfaToken && !data.accessToken) {
+        return { mfaRequired: true, mfaToken: data.mfaToken }
+      }
+      if (!data.accessToken) {
+        throw new Error('Missing accessToken')
+      }
+      tokenStore.set(data.accessToken)
+      await this.loadMe()
+      return { mfaRequired: false }
+    },
+    async verifyMfa(mfaToken: string, code: string): Promise<void> {
+      const { data } = await http.post<TokenResponse>('/auth/mfa/verify', { mfaToken, code })
+      if (!data.accessToken) {
+        throw new Error('Missing accessToken')
+      }
       tokenStore.set(data.accessToken)
       await this.loadMe()
     },

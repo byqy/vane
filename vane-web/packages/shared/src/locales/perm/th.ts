@@ -56,5 +56,9 @@ const message = {
   "perm.ops.sms.optout": "รายชื่อผู้ยกเลิกรับ",
   "perm.content.product": "การจัดการสินค้า",
   "perm.content.product.media": "การจัดการสื่อของสินค้า",
+  "perm.content.product.create": "สร้างผลิตภัณฑ์",
+  "perm.content.product.update": "แก้ไขผลิตภัณฑ์",
+  "perm.content.product.publish": "เผยแพร่ผลิตภัณฑ์",
+  "perm.content.product.delete": "ลบผลิตภัณฑ์"
 }
 export default message

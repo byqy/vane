@@ -56,5 +56,9 @@ const message = {
   "perm.ops.sms.optout": "Danh sách hủy nhận",
   "perm.content.product": "Quản lý sản phẩm",
   "perm.content.product.media": "Quản lý media sản phẩm",
+  "perm.content.product.create": "Tạo sản phẩm",
+  "perm.content.product.update": "Sửa sản phẩm",
+  "perm.content.product.publish": "Xuất bản sản phẩm",
+  "perm.content.product.delete": "Xóa sản phẩm"
 }
 export default message

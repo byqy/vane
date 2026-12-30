@@ -90,15 +90,8 @@ onMounted(() => {
   void Promise.all([load(), loadGroups()])
 })
 
-watch(
-  () => route.fullPath,
-  () => {
-    void reloadFromRoute()
-  }
-)
-
-watch(locale, () => {
-  void Promise.all([load(), loadGroups()])
+watch([() => route.fullPath, locale], () => {
+  void reloadFromRoute()
 })
 </script>
 

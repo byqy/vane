@@ -56,5 +56,9 @@ const message = {
   "perm.ops.sms.optout": "قائمة إلغاء الاشتراك",
   "perm.content.product": "إدارة المنتجات",
   "perm.content.product.media": "صيانة وسائط المنتجات",
+  "perm.content.product.create": "إنشاء منتج",
+  "perm.content.product.update": "تعديل المنتج",
+  "perm.content.product.publish": "نشر المنتج",
+  "perm.content.product.delete": "حذف المنتج"
 }
 export default message

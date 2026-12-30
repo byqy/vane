@@ -180,7 +180,7 @@ async function submitClose(): Promise<void> {
         <h2>{{ t('portal.account.profile') }}</h2>
         <dl class="account-facts">
           <div><dt>{{ t('login.username') }}</dt><dd>{{ username }}</dd></div>
-          <div><dt>{{ t('portal.account.role') }}</dt><dd>PORTAL_MEMBER</dd></div>
+          <div><dt>{{ t('portal.account.role') }}</dt><dd>{{ portalSession.current.value?.roles?.join(', ') || '—' }}</dd></div>
           <div>
             <dt>MFA</dt>
             <dd>{{ mfaEnabled ? t('portal.account.mfaOn') : t('portal.account.mfaOff') }}</dd>

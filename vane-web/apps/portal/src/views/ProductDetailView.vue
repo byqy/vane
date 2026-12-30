@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import type { PublicProductDetail } from '@vane/shared'
+import { sanitizeHtml, type PublicProductDetail } from '@vane/shared'
 import { fetchProduct, fileUrl } from '../api'
 import { isNotFound, problemText } from '../problem'
 import { applyProductSeo } from '../seo'
@@ -41,14 +41,7 @@ async function load(): Promise<void> {
 
 onMounted(load)
 
-watch(
-  () => route.fullPath,
-  () => {
-    void load()
-  }
-)
-
-watch(locale, () => {
+watch([() => route.fullPath, locale], () => {
   void load()
 })
 </script>
@@ -107,7 +100,7 @@ watch(locale, () => {
       </section>
 
       <section v-if="product.body" class="detail">
-        <div class="rich-text" v-html="product.body" />
+        <div class="rich-text" v-html="sanitizeHtml(product.body)" />
       </section>
 
       <router-link class="back" :to="`/${locale}/products`">{{ t('portal.section.viewAll') }}</router-link>

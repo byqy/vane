@@ -3,11 +3,13 @@ import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import HelpTip from '../components/HelpTip.vue'
+import MailTemplateDialog, { type MailTranslationRow } from '../components/mail/MailTemplateDialog.vue'
+import MailSendDialog from '../components/mail/MailSendDialog.vue'
+import MailProviderDialog from '../components/mail/MailProviderDialog.vue'
 import {
   downloadFile,
   formatDateTime,
   http,
-  languageName,
   locales,
   problemOf,
   toIsoInstant,
@@ -32,12 +34,6 @@ interface Translation {
   body: string
 }
 
-interface TranslationRow {
-  locale: string
-  subject: string
-  body: string
-}
-
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const tab = ref('templates')
@@ -51,12 +47,7 @@ const traceId = ref<string | null>(null)
 
 const editVisible = ref(false)
 const editing = ref<TemplateView | null>(null)
-const editForm = reactive({ translations: [] as TranslationRow[] })
-
-const translationFields = [
-  { key: 'subject', labelKey: 'mail.subject' },
-  { key: 'body', labelKey: 'mail.body', textarea: true }
-]
+const editForm = reactive({ translations: [] as MailTranslationRow[] })
 
 const sendVisible = ref(false)
 const sending = ref<TemplateView | null>(null)
@@ -241,7 +232,7 @@ async function submitProvider(): Promise<void> {
     } else {
       await http.post('/admin/mail/providers', payload)
     }
-    ElMessage.success(t('common.saved'))
+    ElMessage.success(t('common.saveSuccess'))
     providerVisible.value = false
     await loadProviders()
   } catch (e) {
@@ -266,7 +257,7 @@ async function removeProvider(provider: MailProviderView): Promise<void> {
   }
   try {
     await http.delete(`/admin/mail/providers/${provider.code}`)
-    ElMessage.success(t('common.delete'))
+    ElMessage.success(t('common.deleteSuccess'))
     await loadProviders()
   } catch (e) {
     ElMessage.error(problemOf(e)?.detail ?? t('common.deleteFailed'))
@@ -331,10 +322,6 @@ function onTab(name: string | number): void {
   } else if (name === 'logs') {
     void loadLogs()
   }
-}
-
-function localeName(code: string): string {
-  return languageName(code, locale.value)
 }
 
 function statusTag(status: string): 'success' | 'danger' | 'info' {
@@ -496,124 +483,37 @@ onMounted(load)
       </el-tabs>
     </div>
 
-    <el-dialog v-model="editVisible" :title="t('mail.editTemplate')" width="680px">
-      <p class="meta">{{ t('common.localeHint') }}</p>
-      <el-collapse>
-        <el-collapse-item v-for="(row, index) in editForm.translations" :key="row.locale" :title="localeName(row.locale)">
-          <el-form label-position="top">
-            <el-form-item v-for="field in translationFields" :key="field.key" :label="t(field.labelKey)">
-              <el-input v-if="field.textarea" v-model="row.body" type="textarea" :rows="4" />
-              <el-input v-else v-model="row.subject" />
-            </el-form-item>
-          </el-form>
-        </el-collapse-item>
-      </el-collapse>
-      <template #footer>
-        <el-button @click="editVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="submitEdit">{{ t('common.save') }}</el-button>
-      </template>
-    </el-dialog>
+    <MailTemplateDialog
+      v-model:visible="editVisible"
+      :translations="editForm.translations"
+      @submit="submitEdit"
+    />
 
-    <el-dialog v-model="sendVisible" :title="t('mail.sendTitle')" width="620px">
-      <el-form label-position="top">
-        <el-form-item :label="t('mail.to')"><el-input v-model="sendForm.to" /></el-form-item>
-        <el-form-item :label="t('mail.locale')">
-          <el-select v-model="sendForm.locale" filterable style="width: 260px">
-            <el-option v-for="code in locales" :key="code" :label="localeName(code)" :value="code" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('mail.variables')">
-          <el-input v-model="sendForm.variables" type="textarea" :rows="3" />
-        </el-form-item>
-      </el-form>
-      <el-alert v-if="rendered.error" type="error" :closable="false" :title="rendered.error" />
-      <template v-if="rendered.body">
-        <h4>{{ t('mail.rendered') }}</h4>
-        <p>{{ rendered.subject }}</p>
-        <pre class="body">{{ rendered.body }}</pre>
-      </template>
-      <template #footer>
-        <el-button @click="sendVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="submitSend">{{ t('mail.send') }}</el-button>
-      </template>
-    </el-dialog>
+    <MailSendDialog
+      v-model:visible="sendVisible"
+      :form="sendForm"
+      :rendered="rendered"
+      @update:form="Object.assign(sendForm, $event)"
+      @submit="submitSend"
+    />
 
-    <el-dialog
-      v-model="providerVisible"
-      :title="editingCode ? t('mail.provider.name') : t('common.create')"
-      width="680px"
-    >
-      <el-form label-position="top">
-        <el-form-item :label="t('mail.provider.code')">
-          <el-input v-model="providerForm.code" :disabled="!!editingCode" />
-        </el-form-item>
-        <el-form-item :label="t('mail.provider.name')"><el-input v-model="providerForm.name" /></el-form-item>
-        <el-form-item :label="t('mail.provider.host')"><el-input v-model="providerForm.host" /></el-form-item>
-        <el-form-item :label="t('mail.provider.port')">
-          <el-input-number v-model="providerForm.port" :min="1" :max="65535" />
-        </el-form-item>
-        <el-form-item :label="t('mail.provider.tls')">
-          <el-select v-model="providerForm.tlsMode">
-            <el-option label="STARTTLS" value="STARTTLS" />
-            <el-option label="SSL" value="SSL" />
-            <el-option label="NONE" value="NONE" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('mail.provider.username')">
-          <el-input v-model="providerForm.username" />
-        </el-form-item>
-        <el-form-item :label="t('mail.provider.password')">
-          <el-input
-            v-model="providerForm.password"
-            type="password"
-            show-password
-            :placeholder="editingCode ? t('mail.provider.passwordKeep') : ''"
-          />
-        </el-form-item>
-        <el-form-item :label="t('mail.provider.fromAddress')">
-          <el-input v-model="providerForm.fromAddress" />
-        </el-form-item>
-        <el-form-item :label="t('mail.provider.fromName')">
-          <el-input v-model="providerForm.fromName" />
-        </el-form-item>
-        <el-form-item :label="t('mail.provider.dailyLimit')">
-          <el-input-number v-model="providerForm.dailyLimit" :min="1" />
-        </el-form-item>
-        <el-form-item :label="t('mail.provider.timeout')">
-          <el-input-number v-model="providerForm.timeoutMs" :min="1000" :max="120000" />
-        </el-form-item>
-        <el-form-item :label="t('mail.provider.isDefault')">
-          <el-switch v-model="providerForm.isDefault" />
-        </el-form-item>
-        <el-form-item :label="t('common.enabled')">
-          <el-switch v-model="providerForm.enabled" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="providerVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="submitProvider">{{ t('common.save') }}</el-button>
-      </template>
-    </el-dialog>
+    <MailProviderDialog
+      v-model:visible="providerVisible"
+      :editing-code="editingCode"
+      :form="providerForm"
+      @update:form="Object.assign(providerForm, $event)"
+      @submit="submitProvider"
+    />
   </div>
 </template>
 
 <style scoped>
 .meta {
-  color: #6b7280;
-  font-size: 13px;
+  color: var(--vane-color-text-muted);
+  font-size: var(--vane-font-size-sm);
 }
 
 .toolbar {
   margin-bottom: 12px;
-}
-
-.body {
-  margin: 0;
-  padding: 10px;
-  background: #f8fafc;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  white-space: pre-wrap;
-  word-break: break-all;
 }
 </style>

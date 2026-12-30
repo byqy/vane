@@ -692,6 +692,10 @@ const message = {
   "portal.account.closeAccount": "Excluir conta",
   "portal.account.closeHint": "Digite o usuário {username} e a senha atual para confirmar",
   "portal.account.closeConfirmLabel": "Digite o usuário para confirmar",
+  "errors.forbidden": "Você não tem permissão para acessar esta página",
+  "common.back": "Voltar",
+  "login.mfaCode": "Código 2FA ou código de recuperação",
+  "depts.codePlaceholder": "ex.: BRANCH"
 } as Record<string, string>
 
 export default message

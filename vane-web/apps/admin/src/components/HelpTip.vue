@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { guideExamples, helpCommonKeys, helpGuideKey, helpKeys, helpLines, type HelpPage } from '@vane/shared'
 
@@ -34,15 +34,29 @@ watch(visible, (open) => {
   }
 })
 
+let copiedTimer: number | null = null
+
 async function copyExample(): Promise<void> {
   try {
     await navigator.clipboard.writeText(guideExample.value)
     copied.value = true
-    window.setTimeout(() => { copied.value = false }, 2000)
+    if (copiedTimer !== null) {
+      window.clearTimeout(copiedTimer)
+    }
+    copiedTimer = window.setTimeout(() => {
+      copied.value = false
+      copiedTimer = null
+    }, 2000)
   } catch {
     // 浏览器不支持剪贴板接口时，代码仍可手动选中复制
   }
 }
+
+onBeforeUnmount(() => {
+  if (copiedTimer !== null) {
+    window.clearTimeout(copiedTimer)
+  }
+})
 </script>
 
 <template>
@@ -131,7 +145,7 @@ async function copyExample(): Promise<void> {
   padding: 12px 14px;
   border-inline-start: 3px solid var(--vane-color-brand);
   border-radius: 8px;
-  background: var(--el-fill-color-lighter, #f7f8fa);
+  background: var(--vane-color-bg);
 }
 
 .help-intro-label {
@@ -179,7 +193,7 @@ async function copyExample(): Promise<void> {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--el-fill-color-light, #eef2f7);
+  background: var(--vane-color-surface-muted);
   color: var(--vane-color-brand);
   font-size: 12px;
 }
@@ -193,7 +207,7 @@ async function copyExample(): Promise<void> {
 .help-guide {
   margin-top: 22px;
   padding-top: 18px;
-  border-top: 0.5px solid var(--el-border-color-lighter, #e5e7eb);
+  border-top: 0.5px solid var(--vane-color-border);
 }
 
 .disclosure {
@@ -202,9 +216,9 @@ async function copyExample(): Promise<void> {
   align-items: center;
   justify-content: space-between;
   padding: 12px 14px;
-  border: 0.5px solid var(--el-border-color-lighter, #e5e7eb);
+  border: 0.5px solid var(--vane-color-border);
   border-radius: 8px;
-  background: var(--color-background-primary, #fff);
+  background: var(--vane-color-surface);
   color: #1f2937;
   font-size: 13px;
   font-weight: 500;
@@ -213,7 +227,7 @@ async function copyExample(): Promise<void> {
 }
 
 .disclosure:hover {
-  background: var(--el-fill-color-lighter, #f7f8fa);
+  background: var(--vane-color-bg);
 }
 
 .chev {
@@ -257,9 +271,9 @@ async function copyExample(): Promise<void> {
 
 .code-card {
   margin-top: 10px;
-  border: 0.5px solid var(--el-border-color-lighter, #e5e7eb);
+  border: 0.5px solid var(--vane-color-border);
   border-radius: 8px;
-  background: var(--el-fill-color-lighter, #f7f8fa);
+  background: var(--vane-color-bg);
   overflow: hidden;
 }
 
@@ -283,7 +297,7 @@ async function copyExample(): Promise<void> {
 }
 
 .copy-btn:hover {
-  background: var(--el-fill-color-light, #eef2f7);
+  background: var(--vane-color-surface-muted);
   color: var(--vane-color-brand);
 }
 
@@ -291,7 +305,7 @@ async function copyExample(): Promise<void> {
   margin: 0;
   padding: 8px 12px 12px;
   color: #1f2937;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace);
+  font-family: var(--vane-font-mono);
   font-size: 12px;
   line-height: 1.6;
   overflow-x: auto;

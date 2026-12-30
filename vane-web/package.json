@@ -9,11 +9,21 @@
     "dev:api": "node scripts/dev-api.mjs",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
+    "lint": "eslint apps packages e2e",
+    "format:check": "prettier --check \"apps/**/*.{ts,vue,css}\" \"packages/**/*.{ts,css}\"",
     "test": "pnpm -r test",
+    "test:coverage": "pnpm -r exec vitest run --coverage --coverage.provider=v8",
     "e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.0"
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.0",
+    "@vitest/coverage-v8": "5.0.5",
+    "eslint": "10.17.0",
+    "eslint-plugin-vue": "10.14.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "typescript-eslint": "8.79.0",
+    "vue-eslint-parser": "10.5.1"
   }
 }
-

@@ -6,14 +6,19 @@
  * 不依赖终端手工 export。生产部署不走这个脚本。
  */
 import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const webRoot = resolve(here, '..')
 const serverRoot = resolve(webRoot, '..', 'vane-server')
-const jar = join(serverRoot, 'vane-bootstrap', 'target', 'vane-bootstrap-0.1.0-SNAPSHOT.jar')
+const targetDir = join(serverRoot, 'vane-bootstrap', 'target')
+const jarName = existsSync(targetDir)
+  ? readdirSync(targetDir).find((f) => f.startsWith('vane-bootstrap-') && f.endsWith('.jar') && !f.endsWith('.original'))
+  : undefined
+const jar = jarName ? join(targetDir, jarName) : join(targetDir, 'vane-bootstrap-0.1.0-SNAPSHOT.jar')
 
 if (!existsSync(jar)) {
   console.error(`[dev:api] 未找到 jar：${jar}`)
@@ -21,8 +26,9 @@ if (!existsSync(jar)) {
   process.exit(1)
 }
 
-const javaHome = process.env.JAVA_HOME ?? 'C:\\Users\\byqy\\.jdks\\temurin-25.0.3'
-const java = join(javaHome, 'bin', process.platform === 'win32' ? 'java.exe' : 'java')
+const java = process.env.JAVA_HOME
+  ? join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java')
+  : (process.platform === 'win32' ? 'java.exe' : 'java')
 
 const env = {
   ...process.env,
@@ -30,7 +36,7 @@ const env = {
   DB_USERNAME: process.env.DB_USERNAME ?? 'postgres',
   DB_PASSWORD: process.env.DB_PASSWORD ?? 'postgres',
   AUTH_COOKIE_SECURE: process.env.AUTH_COOKIE_SECURE ?? 'false',
-  FILE_ROOT: process.env.FILE_ROOT ?? join(process.env.TEMP ?? '.', 'vane-files')
+  FILE_ROOT: process.env.FILE_ROOT ?? join(tmpdir(), 'vane-files')
 }
 
 console.log(`[dev:api] java: ${java}`)

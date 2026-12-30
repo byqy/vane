@@ -692,6 +692,10 @@ const message = {
   "portal.account.closeAccount": "Hesabı sil",
   "portal.account.closeHint": "Onaylamak için kullanıcı adını {username} ve mevcut parolayı girin",
   "portal.account.closeConfirmLabel": "Onay için kullanıcı adını girin",
+  "errors.forbidden": "Bu sayfaya erişim izniniz yok",
+  "common.back": "Geri",
+  "login.mfaCode": "2FA kodu veya kurtarma kodu",
+  "depts.codePlaceholder": "örn. BRANCH"
 } as Record<string, string>
 
 export default message

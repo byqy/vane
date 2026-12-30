@@ -4,6 +4,7 @@ import { useAuthStore } from './stores/auth'
 import { createAuthGuard } from './router-guard'
 import LoginView from './views/LoginView.vue'
 import ChangePasswordView from './views/ChangePasswordView.vue'
+import ForbiddenView from './views/ForbiddenView.vue'
 import LayoutView from './views/LayoutView.vue'
 import UsersView from './views/UsersView.vue'
 import NoticesView from './views/NoticesView.vue'
@@ -34,45 +35,53 @@ export const router = createRouter({
       path: '/',
       component: LayoutView,
       children: [
-        { path: '', redirect: '/system/user' },
-        { path: 'system/user', name: 'users', component: UsersView },
-        { path: 'system/role', name: 'roles', component: RolesView },
-        { path: 'system/dept', name: 'depts', component: DeptsView },
-        { path: 'system/config', name: 'configs', component: ConfigsView },
-        { path: 'system/dict', name: 'dicts', component: DictsView },
-        { path: 'system/serial', name: 'serials', component: SerialRulesView },
-        { path: 'audit/oper-log', name: 'operLogs', component: OperLogsView },
-        { path: 'audit/login-log', name: 'loginLogs', component: LoginLogsView },
-        { path: 'content/notice', name: 'notices', component: NoticesView },
-        { path: 'content/page', name: 'pages', component: PagesView },
+        { path: '', redirect: () => {
+          const first = useAuthStore().menus.find((m) => m.path && m.path.startsWith('/'))
+          return first?.path ?? '/system/user'
+        } },
+        { path: '403', name: 'forbidden', component: ForbiddenView },
+        { path: 'system/user', name: 'users', component: UsersView, meta: { permission: 'system:user' } },
+        { path: 'system/role', name: 'roles', component: RolesView, meta: { permission: 'system:role' } },
+        { path: 'system/dept', name: 'depts', component: DeptsView, meta: { permission: 'system:dept' } },
+        { path: 'system/config', name: 'configs', component: ConfigsView, meta: { permission: 'system:config' } },
+        { path: 'system/dict', name: 'dicts', component: DictsView, meta: { permission: 'system:dict' } },
+        { path: 'system/serial', name: 'serials', component: SerialRulesView, meta: { permission: 'system:serial' } },
+        { path: 'audit/oper-log', name: 'operLogs', component: OperLogsView, meta: { permission: 'audit:oper-log' } },
+        { path: 'audit/login-log', name: 'loginLogs', component: LoginLogsView, meta: { permission: 'audit:login-log' } },
+        { path: 'content/notice', name: 'notices', component: NoticesView, meta: { permission: 'content:notice' } },
+        { path: 'content/page', name: 'pages', component: PagesView, meta: { permission: 'content:page' } },
         {
           path: 'content/article',
           name: 'articles',
-          component: () => import('./views/ArticlesView.vue')
+          component: () => import('./views/ArticlesView.vue'),
+          meta: { permission: 'content:article' }
         },
         {
           path: 'content/category',
           name: 'categories',
-          component: () => import('./views/CategoriesView.vue')
+          component: () => import('./views/CategoriesView.vue'),
+          meta: { permission: 'content:category' }
         },
         {
           path: 'content/tag',
           name: 'tags',
-          component: () => import('./views/TagsView.vue')
+          component: () => import('./views/TagsView.vue'),
+          meta: { permission: 'content:tag' }
         },
         {
           path: 'content/products',
           name: 'product',
-          component: () => import('./views/ProductView.vue')
+          component: () => import('./views/ProductView.vue'),
+          meta: { permission: 'content:product' }
         },
-        { path: 'content/nav', name: 'navs', component: NavsView },
-        { path: 'content/banner', name: 'banners', component: BannersView },
-        { path: 'system/permission', name: 'permissions', component: PermissionsView },
-        { path: 'ops/job', name: 'jobs', component: JobsView },
-        { path: 'ops/file', name: 'files', component: FilesView },
-        { path: 'ops/health', name: 'health', component: HealthView },
-        { path: 'ops/mail', name: 'mail', component: MailView },
-  { path: 'ops/sms', name: 'sms', component: SmsView },
+        { path: 'content/nav', name: 'navs', component: NavsView, meta: { permission: 'content:nav' } },
+        { path: 'content/banner', name: 'banners', component: BannersView, meta: { permission: 'content:banner' } },
+        { path: 'system/permission', name: 'permissions', component: PermissionsView, meta: { permission: 'system:permission' } },
+        { path: 'ops/job', name: 'jobs', component: JobsView, meta: { permission: 'ops:job' } },
+        { path: 'ops/file', name: 'files', component: FilesView, meta: { permission: 'ops:file' } },
+        { path: 'ops/health', name: 'health', component: HealthView, meta: { permission: 'ops:health' } },
+        { path: 'ops/mail', name: 'mail', component: MailView, meta: { permission: 'ops:mail' } },
+        { path: 'ops/sms', name: 'sms', component: SmsView, meta: { permission: 'ops:sms' } },
         { path: ':pathMatch(.*)*', component: PlaceholderView }
       ]
     }
@@ -90,5 +99,3 @@ const guard = createAuthGuard({
 })
 
 router.beforeEach(guard)
-
-

@@ -32,9 +32,11 @@ export interface PageResult<T> {
 }
 
 export interface TokenResponse {
-  accessToken: string
-  tokenType: string
-  expiresIn: number
+  accessToken?: string | null
+  tokenType?: string | null
+  expiresIn?: number
+  mfaToken?: string | null
+  mfaRequired?: boolean
 }
 
 export interface MenuItem {
@@ -252,7 +254,7 @@ export interface ProductAdminDetail {
 }
 
 /** 后台产品分页结果。 */
-export interface ProductAdminPage extends PageResult<ProductAdminView> {}
+export type ProductAdminPage = PageResult<ProductAdminView>
 
 export interface UserSummary {
   id: string

@@ -692,6 +692,10 @@ const message = {
   "portal.account.closeAccount": "Account verwijderen",
   "portal.account.closeHint": "Voer de gebruikersnaam {username} en het huidige wachtwoord in om te bevestigen",
   "portal.account.closeConfirmLabel": "Voer de gebruikersnaam in ter bevestiging",
+  "errors.forbidden": "U heeft geen toegang tot deze pagina",
+  "common.back": "Terug",
+  "login.mfaCode": "2FA-code of herstelcode",
+  "depts.codePlaceholder": "bijv. BRANCH"
 } as Record<string, string>
 
 export default message

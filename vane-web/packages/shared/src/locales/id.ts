@@ -692,6 +692,10 @@ const message = {
   "portal.account.closeAccount": "Hapus akun",
   "portal.account.closeHint": "Masukkan nama pengguna {username} dan kata sandi saat ini untuk mengonfirmasi",
   "portal.account.closeConfirmLabel": "Masukkan nama pengguna untuk mengonfirmasi",
+  "errors.forbidden": "Anda tidak memiliki izin untuk mengakses halaman ini",
+  "common.back": "Kembali",
+  "login.mfaCode": "Kode 2FA atau kode pemulihan",
+  "depts.codePlaceholder": "mis. BRANCH"
 } as Record<string, string>
 
 export default message

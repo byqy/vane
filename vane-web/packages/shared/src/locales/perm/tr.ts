@@ -56,5 +56,9 @@ const message = {
   "perm.ops.sms.optout": "Abonelikten çıkma listesi",
   "perm.content.product": "Ürün yönetimi",
   "perm.content.product.media": "Ürün medya yönetimi",
+  "perm.content.product.create": "Ürün oluştur",
+  "perm.content.product.update": "Ürünü düzenle",
+  "perm.content.product.publish": "Ürünü yayınla",
+  "perm.content.product.delete": "Ürünü sil"
 }
 export default message

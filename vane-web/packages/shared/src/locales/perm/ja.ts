@@ -56,5 +56,9 @@ const message = {
   "perm.ops.sms.optout": "配信停止リスト",
   "perm.content.product": "製品管理",
   "perm.content.product.media": "製品メディア管理",
+  "perm.content.product.create": "製品を作成",
+  "perm.content.product.update": "製品を編集",
+  "perm.content.product.publish": "製品を公開",
+  "perm.content.product.delete": "製品を削除"
 }
 export default message

@@ -131,7 +131,7 @@ onMounted(load)
     <el-dialog v-model="dialogVisible" :title="editing ? t('depts.edit') : t('depts.create')" width="480px">
       <el-form label-width="80px">
         <el-form-item :label="t('depts.code')">
-          <el-input v-model="form.code" :disabled="!!editing" placeholder="如 BRANCH" />
+          <el-input v-model="form.code" :disabled="!!editing" :placeholder="t('depts.codePlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('depts.name')">
           <el-input v-model="form.name" />

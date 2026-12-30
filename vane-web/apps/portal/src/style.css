@@ -1,90 +1,6 @@
 /**
- * 门户设计令牌（ADR-025 / 08 §7、§18）：颜色、间距、字号、圆角、阴影、容器宽度六组。
- * 门户内所有样式只引用 --vane-* 令牌，不出现硬编码色值。
+ * 门户基础与布局样式（设计令牌由 @vane/shared/theme/tokens.css 统一提供）。
  */
-:root {
-  /* ---------- 颜色：品牌 ---------- */
-  --vane-color-brand: #2f6bff;
-  --vane-color-brand-strong: #1f54d8;
-  --vane-color-brand-soft: #eef2ff;
-  --vane-color-brand-contrast: #ffffff;
-
-  /* ---------- 颜色：文字 ---------- */
-  --vane-color-text: #1f2329;
-  --vane-color-text-secondary: #4b5563;
-  --vane-color-text-muted: #6b7280;
-  --vane-color-text-subtle: #9ca3af;
-  --vane-color-text-inverse: #ffffff;
-
-  /* ---------- 颜色：背景 ---------- */
-  --vane-color-bg: #f7f8fa;
-  --vane-color-surface: #ffffff;
-  --vane-color-surface-muted: #f3f4f6;
-  --vane-color-surface-inverse: #111827;
-  --vane-color-surface-brand: #eef2ff;
-
-  /* ---------- 颜色：边框 ---------- */
-  --vane-color-border: #e5e7eb;
-  --vane-color-border-strong: #d0d5dd;
-  --vane-color-border-brand: #c7d2fe;
-
-  /* ---------- 颜色：状态 ---------- */
-  --vane-color-success: #1f9d55;
-  --vane-color-success-soft: #e8f7ee;
-  --vane-color-warning: #b25e09;
-  --vane-color-warning-soft: #fff7e6;
-  --vane-color-danger: #c92a2a;
-  --vane-color-danger-soft: #ffecec;
-
-  /* ---------- 颜色：遮罩 ---------- */
-  --vane-color-overlay: rgba(17, 24, 39, 0.45);
-  --vane-color-overlay-strong: rgba(17, 24, 39, 0.6);
-
-  /* ---------- 间距 ---------- */
-  --vane-space-2xs: 4px;
-  --vane-space-xs: 8px;
-  --vane-space-sm: 12px;
-  --vane-space-md: 16px;
-  --vane-space-lg: 24px;
-  --vane-space-xl: 32px;
-  --vane-space-2xl: 48px;
-  --vane-space-3xl: 64px;
-  --vane-space-page: var(--vane-space-lg);
-
-  /* ---------- 字号 ---------- */
-  --vane-font-size-xs: 12px;
-  --vane-font-size-sm: 13px;
-  --vane-font-size-base: 14px;
-  --vane-font-size-md: 16px;
-  --vane-font-size-lg: 20px;
-  --vane-font-size-xl: 24px;
-  --vane-font-size-2xl: 32px;
-  --vane-font-size-3xl: 40px;
-  --vane-line-height-tight: 1.25;
-  --vane-line-height-base: 1.65;
-  --vane-font-weight-normal: 400;
-  --vane-font-weight-medium: 500;
-  --vane-font-weight-bold: 600;
-
-  /* ---------- 圆角 ---------- */
-  --vane-radius-sm: 6px;
-  --vane-radius-card: 10px;
-  --vane-radius-lg: 16px;
-  --vane-radius-pill: 999px;
-
-  /* ---------- 阴影 ---------- */
-  --vane-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --vane-shadow-card: 0 4px 16px rgba(15, 23, 42, 0.08);
-  --vane-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
-
-  /* ---------- 容器宽度 ---------- */
-  --vane-container: 1120px;
-  --vane-container-narrow: 760px;
-  --vane-container-padding: var(--vane-space-lg);
-
-  /* ---------- 动效 ---------- */
-  --vane-transition-fast: 160ms ease;
-}
 
 * {
   box-sizing: border-box;
@@ -92,7 +8,7 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  font-family: var(--vane-font-sans);
   font-size: var(--vane-font-size-base);
   line-height: var(--vane-line-height-base);
   color: var(--vane-color-text);

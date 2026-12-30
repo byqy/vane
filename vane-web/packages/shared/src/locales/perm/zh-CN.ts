@@ -56,5 +56,9 @@ const message = {
   "perm.ops.sms.optout": "退订名单",
   "perm.content.product": "产品管理",
   "perm.content.product.media": "产品媒体维护",
+  "perm.content.product.create": "新建产品",
+  "perm.content.product.update": "编辑产品",
+  "perm.content.product.publish": "发布产品",
+  "perm.content.product.delete": "删除产品"
 }
 export default message

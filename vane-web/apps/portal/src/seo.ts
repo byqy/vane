@@ -37,44 +37,57 @@ const FALLBACK_LOCALES: string[] = [
   'it', 'nl', 'pl', 'tr', 'uk', 'vi', 'th', 'id', 'ar', 'hi'
 ]
 
-let cached: SiteSeo | null = null
-let pending: Promise<SiteSeo> | null = null
+const siteCache = new Map<string, SiteSeo>()
+const sitePending = new Map<string, Promise<SiteSeo>>()
 
-/** 站点级 SEO 配置（名称、默认描述、对外根地址），进程内缓存。 */
+/** 站点级 SEO 配置（名称、默认描述、对外根地址），按语言缓存。 */
 export function loadSite(): Promise<SiteSeo> {
-  if (cached) {
-    return Promise.resolve(cached)
+  const key = String(i18n.global.locale.value || 'zh-CN')
+  const hit = siteCache.get(key)
+  if (hit) {
+    return Promise.resolve(hit)
   }
-  if (!pending) {
-    pending = http
-      .get<SiteSeo>('/public/site')
-      .then(({ data }) => {
-        cached = { ...data, locales: data.locales?.length ? data.locales : FALLBACK_LOCALES }
-        return cached
-      })
-      .catch(() => {
-        cached = { siteName: 'vane', description: '', baseUrl: '', ogImage: '', locales: FALLBACK_LOCALES, defaultLocale: 'zh-CN' }
-        return cached
-      })
-      .finally(() => {
-        pending = null
-      })
+  const existing = sitePending.get(key)
+  if (existing) {
+    return existing
   }
-  return pending
+  const req = http
+    .get<SiteSeo>('/public/site')
+    .then(({ data }) => {
+      const value = { ...data, locales: data.locales?.length ? data.locales : FALLBACK_LOCALES }
+      siteCache.set(key, value)
+      return value
+    })
+    .catch(() => {
+      const fallback = { siteName: 'vane', description: '', baseUrl: '', ogImage: '', locales: FALLBACK_LOCALES, defaultLocale: 'zh-CN' }
+      siteCache.set(key, fallback)
+      return fallback
+    })
+    .finally(() => {
+      sitePending.delete(key)
+    })
+  sitePending.set(key, req)
+  return req
 }
 
-/** 把站内链接（如 /about）补上语言前缀；外链与锚点原样返回。 */
+const SAFE_HREF = /^(https?:|mailto:|tel:|\/(?!\/)|#)/i
+
+/** 把站内链接（如 /about）补上语言前缀；仅放行安全协议，拒绝 javascript:/data:/协议相对链接。 */
 export function localizeHref(locale: string, target: string | null | undefined): string {
   if (!target) {
     return '#'
   }
-  if (!target.startsWith('/')) {
-    return target
+  const cleaned = target.replace(/[\u0000-\u0020\u007F]+/g, '').trim()
+  if (!cleaned || !SAFE_HREF.test(cleaned)) {
+    return '#'
   }
-  if (target === '/') {
+  if (!cleaned.startsWith('/')) {
+    return cleaned
+  }
+  if (cleaned === '/') {
     return `/${locale}`
   }
-  return `/${locale}${target}`
+  return `/${locale}${cleaned}`
 }
 
 /** 去掉了语言前缀的站内路径，用于生成各语言备用链接。 */

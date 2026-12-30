@@ -56,5 +56,9 @@ const message = {
   "perm.ops.sms.optout": "Lista de bajas",
   "perm.content.product": "Gestión de productos",
   "perm.content.product.media": "Gestión de multimedia de productos",
+  "perm.content.product.create": "Crear producto",
+  "perm.content.product.update": "Editar producto",
+  "perm.content.product.publish": "Publicar producto",
+  "perm.content.product.delete": "Eliminar producto"
 }
 export default message

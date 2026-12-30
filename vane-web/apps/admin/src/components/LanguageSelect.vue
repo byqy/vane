@@ -22,6 +22,7 @@ function change(value: Locale): void {
     size="small"
     class="language-select"
     filterable
+    aria-label="Language"
     @change="change"
   >
     <el-option v-for="item in locales" :key="item" :label="localeLabels[item]" :value="item" />

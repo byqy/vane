@@ -3,7 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { problemOf } from '@vane/shared'
+import { problemOf, safeRedirectPath } from '@vane/shared'
 import { useAuthStore } from '../stores/auth'
 import LanguageSelect from '../components/LanguageSelect.vue'
 
@@ -35,7 +35,8 @@ const router = useRouter()
 const route = useRoute()
 
 const rememberedUsername = ref(readRememberedUsername())
-const form = reactive({ username: rememberedUsername.value || 'admin', password: '', rememberMe: true })
+const form = reactive({ username: rememberedUsername.value || 'admin', password: '', rememberMe: true, mfaCode: '' })
+const mfaToken = ref<string | null>(null)
 const submitting = ref(false)
 const error = ref<string | null>(null)
 const sessionExpired = computed(() => route.query.reason === 'expired')
@@ -47,7 +48,17 @@ async function submit(): Promise<void> {
   submitting.value = true
   error.value = null
   try {
-    await auth.login(form.username, form.password, form.rememberMe)
+    if (mfaToken.value) {
+      await auth.verifyMfa(mfaToken.value, form.mfaCode.trim())
+      mfaToken.value = null
+    } else {
+      const result = await auth.login(form.username, form.password, form.rememberMe)
+      if (result?.mfaRequired && result.mfaToken) {
+        mfaToken.value = result.mfaToken
+        form.mfaCode = ''
+        return
+      }
+    }
     if (form.rememberMe) {
       storeRememberedUsername(form.username)
       rememberedUsername.value = form.username
@@ -59,12 +70,13 @@ async function submit(): Promise<void> {
       await router.replace({ name: 'changePassword' })
       return
     }
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
-    await router.replace(redirect)
+    const rawRedirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+    const redirect = safeRedirectPath(rawRedirect, '/')
+    await router.replace(redirect.startsWith('/login') ? '/' : redirect)
   } catch (e) {
     const problem = problemOf(e)
     error.value = problem
-      ? `${problem.detail ?? problem.title}（${problem.code ?? problem.status}）`
+      ? `${problem.detail ?? problem.title} (${problem.code ?? problem.status})`
       : t('login.failed')
     ElMessage.error(error.value)
   } finally {
@@ -95,19 +107,24 @@ function switchAccount(): void {
         style="margin-bottom: 12px"
       />
       <el-form label-position="top" @submit.prevent="submit">
-        <el-form-item :label="t('login.username')">
-          <el-input v-model="form.username" autocomplete="username" />
-          <div v-if="rememberedUsername" class="login-hint">
-            {{ t('login.rememberedAs', { username: rememberedUsername }) }}
-            <a href="#" class="login-link" @click.prevent="switchAccount">{{ t('login.switchAccount') }}</a>
-          </div>
-        </el-form-item>
-        <el-form-item :label="t('login.password')">
-          <el-input v-model="form.password" type="password" show-password autocomplete="current-password" />
-        </el-form-item>
-        <el-form-item class="remember-item">
-          <el-checkbox v-model="form.rememberMe">{{ t('login.rememberMe') }}</el-checkbox>
-          <div class="login-hint">{{ t('login.rememberHint') }}</div>
+        <template v-if="!mfaToken">
+          <el-form-item :label="t('login.username')">
+            <el-input v-model="form.username" autocomplete="username" />
+            <div v-if="rememberedUsername" class="login-hint">
+              {{ t('login.rememberedAs', { username: rememberedUsername }) }}
+              <button type="button" class="login-link" style="background:none;border:0;padding:0;cursor:pointer" @click="switchAccount">{{ t('login.switchAccount') }}</button>
+            </div>
+          </el-form-item>
+          <el-form-item :label="t('login.password')">
+            <el-input v-model="form.password" type="password" show-password autocomplete="current-password" />
+          </el-form-item>
+          <el-form-item class="remember-item">
+            <el-checkbox v-model="form.rememberMe">{{ t('login.rememberMe') }}</el-checkbox>
+            <div class="login-hint">{{ t('login.rememberHint') }}</div>
+          </el-form-item>
+        </template>
+        <el-form-item v-else :label="t('login.mfaCode')">
+          <el-input v-model="form.mfaCode" autocomplete="one-time-code" />
         </el-form-item>
         <el-button type="primary" native-type="submit" :loading="submitting" style="width: 100%" @click="submit">
           {{ t('login.submit') }}

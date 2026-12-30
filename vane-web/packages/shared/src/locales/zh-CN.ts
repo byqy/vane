@@ -692,6 +692,10 @@ const message = {
   "portal.account.closeAccount": "注销账号",
   "portal.account.closeHint": "请输入用户名 {username} 并填写当前密码以确认注销",
   "portal.account.closeConfirmLabel": "输入用户名确认",
+  "errors.forbidden": "没有权限访问此页面",
+  "common.back": "返回",
+  "login.mfaCode": "双因素验证码或恢复码",
+  "depts.codePlaceholder": "例如 BRANCH"
 } as Record<string, string>
 
 export default message

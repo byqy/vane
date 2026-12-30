@@ -692,6 +692,10 @@ const message = {
   "portal.account.closeAccount": "アカウントを削除",
   "portal.account.closeHint": "ユーザー名 {username} と現在のパスワードを入力して確認してください",
   "portal.account.closeConfirmLabel": "確認のためユーザー名を入力",
+  "errors.forbidden": "このページへのアクセス権限がありません",
+  "common.back": "戻る",
+  "login.mfaCode": "二要素認証コードまたはリカバリーコード",
+  "depts.codePlaceholder": "例: BRANCH"
 } as Record<string, string>
 
 export default message

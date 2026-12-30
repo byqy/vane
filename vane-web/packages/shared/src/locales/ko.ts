@@ -692,6 +692,10 @@ const message = {
   "portal.account.closeAccount": "계정 삭제",
   "portal.account.closeHint": "사용자 이름 {username} 과 현재 비밀번호를 입력해 확인하세요",
   "portal.account.closeConfirmLabel": "확인용 사용자 이름 입력",
+  "errors.forbidden": "이 페이지에 접근할 권한이 없습니다",
+  "common.back": "돌아가기",
+  "login.mfaCode": "2단계 인증 코드 또는 복구 코드",
+  "depts.codePlaceholder": "예: BRANCH"
 } as Record<string, string>
 
 export default message

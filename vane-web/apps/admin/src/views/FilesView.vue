@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import HelpTip from '../components/HelpTip.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -109,6 +109,13 @@ async function preview(file: FileAdminView): Promise<void> {
   }
 }
 
+onBeforeUnmount(() => {
+  if (previewUrl.value) {
+    URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = ''
+  }
+})
+
 async function download(file: FileAdminView): Promise<void> {
   try {
     const blob = await blobOf(file)
@@ -117,7 +124,7 @@ async function download(file: FileAdminView): Promise<void> {
     anchor.href = url
     anchor.download = file.name
     anchor.click()
-    URL.revokeObjectURL(url)
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   } catch (e) {
     ElMessage.error(problemOf(e)?.detail ?? t('common.loadFailed'))
   }
@@ -214,7 +221,7 @@ onMounted(load)
     <el-dialog v-model="uploadVisible" :title="t('files.upload')" width="480px">
       <el-form label-width="100px">
         <el-form-item :label="t('files.name')">
-          <input type="file" @change="pickFile" />
+          <input type="file" :aria-label="t('files.upload')" @change="pickFile" />
         </el-form-item>
         <el-form-item :label="t('files.visibility')">
           <el-radio-group v-model="uploadForm.visibility">

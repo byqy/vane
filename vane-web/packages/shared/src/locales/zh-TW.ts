@@ -692,6 +692,10 @@ const message = {
   "portal.account.closeAccount": "註銷帳號",
   "portal.account.closeHint": "請輸入使用者名稱 {username} 並填寫目前密碼以確認",
   "portal.account.closeConfirmLabel": "輸入使用者名稱確認",
+  "errors.forbidden": "沒有權限存取此頁面",
+  "common.back": "返回",
+  "login.mfaCode": "雙因素驗證碼或復原碼",
+  "depts.codePlaceholder": "例如 BRANCH"
 } as Record<string, string>
 
 export default message

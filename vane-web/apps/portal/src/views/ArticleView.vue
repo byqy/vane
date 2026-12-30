@@ -2,7 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { formatDate, http, type PublicArticleDetail } from '@vane/shared'
+import { formatDate, http, sanitizeHtml, type PublicArticleDetail } from '@vane/shared'
 import { isNotFound, problemText } from '../problem'
 import { applyArticleSeo, applyNotFoundSeo } from '../seo'
 
@@ -43,14 +43,7 @@ async function load(): Promise<void> {
 
 onMounted(load)
 
-watch(
-  () => route.fullPath,
-  () => {
-    void load()
-  }
-)
-
-watch(locale, () => {
+watch([() => route.fullPath, locale], () => {
   void load()
 })
 </script>
@@ -83,8 +76,7 @@ watch(locale, () => {
         <span v-if="article.publishedAt">{{ formatDate(article.publishedAt, locale) }}</span>
       </div>
       <p v-if="article.summary" class="summary">{{ article.summary }}</p>
-      <!-- 正文由后台编辑，属于受控内容；此处直接渲染 HTML -->
-      <div v-if="article.body" class="rich-text" v-html="article.body" />
+      <div v-if="article.body" class="rich-text" v-html="sanitizeHtml(article.body)" />
       <router-link class="back" :to="`/${locale}/articles`">{{ t('portal.articles.backToList') }}</router-link>
     </article>
   </div>

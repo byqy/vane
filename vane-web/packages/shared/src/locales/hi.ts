@@ -692,6 +692,10 @@ const message = {
   "portal.account.closeAccount": "खाता हटाएँ",
   "portal.account.closeHint": "पुष्टि के लिए उपयोगकर्ता नाम {username} और वर्तमान पासवर्ड दर्ज करें",
   "portal.account.closeConfirmLabel": "पुष्टि के लिए उपयोगकर्ता नाम दर्ज करें",
+  "errors.forbidden": "आपको इस पृष्ठ तक पहुँचने की अनुमति नहीं है",
+  "common.back": "वापस",
+  "login.mfaCode": "2FA कोड या रिकवरी कोड",
+  "depts.codePlaceholder": "जैसे BRANCH"
 } as Record<string, string>
 
 export default message

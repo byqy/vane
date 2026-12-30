@@ -2,7 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { formatDate } from '@vane/shared'
+import { formatDate, sanitizeHtml } from '@vane/shared'
 import { fetchPage, type PublicPageContent } from '../api'
 import { isNotFound, problemText } from '../problem'
 import { applyNotFoundSeo, applyPageSeo } from '../seo'
@@ -34,8 +34,8 @@ async function load(): Promise<void> {
   }
 }
 
-// 内容页正文同样按 Accept-Language 返回，切换语言后重载
-watch(locale, () => {
+// 切换语言或同语言切换 slug 时都重新加载内容页
+watch([() => route.params.slug, locale], () => {
   void load()
 })
 
@@ -59,8 +59,7 @@ onMounted(load)
     <article v-else-if="page" class="card">
       <h1>{{ page.title ?? page.slug }}</h1>
       <p v-if="page.summary" class="summary">{{ page.summary }}</p>
-      <!-- 正文由后台编辑，属于受控内容；此处直接渲染 HTML -->
-      <div v-if="page.body" class="rich-text" v-html="page.body" />
+      <div v-if="page.body" class="rich-text" v-html="sanitizeHtml(page.body)" />
       <p v-if="page.publishedAt" class="meta">{{ formatDate(page.publishedAt, locale) }}</p>
     </article>
   </div>

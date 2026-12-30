@@ -1,6 +1,4 @@
 :root {
-  --vane-color-brand: #2f6bff;
-  --vane-color-danger: #e5484d;
   --vane-space-page: 20px;
   --vane-radius-card: 8px;
 }
@@ -18,9 +16,9 @@ body,
 body {
   margin: 0;
   overflow: hidden;
-  font-family: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;
-  color: #1f2329;
-  background: #f5f6f8;
+  font-family: var(--vane-font-sans);
+  color: var(--vane-color-text);
+  background: var(--vane-color-bg-admin);
 }
 
 .page {
